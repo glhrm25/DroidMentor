@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.model.chat.Role
+import com.example.droidmentor.ui.chat.MessageAction
 
 /**
  * Visual component that draws a single message bubble.
@@ -32,7 +33,11 @@ import com.example.droidmentor.data.model.chat.Role
  * @param message The data object containing the message text and the sender's identity.
  */
 @Composable
-fun ChatBubble(message: ChatMessage) {
+fun ChatBubble(
+    message: ChatMessage,
+    actions: List<MessageAction> = emptyList(),
+    isReceiving: Boolean = false
+) {
     val backgroundColor: Color
     val textColor: Color
     val alignment: Arrangement.Horizontal
@@ -50,27 +55,35 @@ fun ChatBubble(message: ChatMessage) {
         shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 4.dp)
     }
 
+    val columnAlignment = if (message.sender == Role.USER) Alignment.End else Alignment.Start
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = alignment
     ) {
-        Box(
-            modifier = Modifier
-                .widthIn(max = 280.dp)
-                .animateContentSize(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow
+        Column(horizontalAlignment = columnAlignment) {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 280.dp)
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
                     )
+                    .background(color = backgroundColor, shape = shape)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                val shownText = rememberTypewriterText(message.text, enabled = isReceiving)
+
+                Text(
+                    text = shownText,
+                    color = textColor,
+                    style = MaterialTheme.typography.bodyLarge
                 )
-                .background(color = backgroundColor, shape = shape)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-        ) {
-            Text(
-                text = message.text,
-                color = textColor,
-                style = MaterialTheme.typography.bodyLarge
-            )
+            }
+
+            MessageActionsRow(actions = actions)
         }
     }
 }
@@ -89,12 +102,13 @@ private fun ChatBubblePreview() {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ChatBubble(
-                    message = ChatMessage("Hi Mentor! What is a sealed class?", Role.USER)
+                    message = ChatMessage(text = "Hi Mentor! What is a sealed class?", sender = Role.USER, 1)
                 )
                 ChatBubble(
                     message = ChatMessage(
-                        "It's a class that restrains who can inherit from it.",
-                        Role.MODEL
+                        text = "It's a class that restrains who can inherit from it.",
+                        sender = Role.MODEL,
+                        2
                     )
                 )
             }

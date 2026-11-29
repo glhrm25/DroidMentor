@@ -85,7 +85,7 @@ class GeminiApiService(
         }.catch { e ->
             throw when(e) {
                 is ChatException, is CancellationException -> e
-                is SSEClientException -> TODO("CHECK HTTP STATUS CODE ON e.response")
+                is SSEClientException -> IllegalStateException("TODO - ERROS DO SSE - SIMÃO TRABALHA NERD")
                 is HttpRequestTimeoutException -> RequestTimeoutException(e.message, e)
                 is IOException -> NoConnectivityException(e.message, e)
                 else -> UnexpectedChatException(e.message, e)

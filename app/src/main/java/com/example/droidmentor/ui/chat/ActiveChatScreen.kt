@@ -5,7 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,12 +15,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.droidmentor.R
 import androidx.compose.runtime.collectAsState
-import com.example.droidmentor.Networking.StatusInternet
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.droidmentor.networking.StatusInternet
 import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.model.chat.Role
 import com.example.droidmentor.ui.chat.components.ChatBubble
 import com.example.droidmentor.ui.chat.components.ChatErrorBanner
 import com.example.droidmentor.ui.chat.components.ChatInputBar
+import com.example.droidmentor.ui.chat.components.EditMessageBubble
 import com.example.droidmentor.ui.chat.components.EmptyChatPlaceholder
 import com.example.droidmentor.ui.chat.components.TopBarBanner
 
@@ -53,6 +55,7 @@ fun ActiveChatScreen(
         onRetry =  viewModel::retryLastRequest,
         onDismiss = viewModel::dismissError,
         onStop = viewModel::cancelResponse,
+        onEditMessage = viewModel::editMessage,
         internetStatus = internetStatus,
         modifier = modifier
     )
@@ -75,9 +78,11 @@ fun ActiveChatScreen(
  * @param onDismiss Callback invoked to clear the current error state and hide the error message.
  * @param onStop Callback invoked when the user taps the stop button to cancel the
  * response being generated.
+ * @param onEditMessage TODO
+ * @param internetStatus TODO
  * @param modifier Modifier for the Scaffold root.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 fun ActiveChatScreenContent(
     messages: List<ChatMessage>,
@@ -87,6 +92,7 @@ fun ActiveChatScreenContent(
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
     onStop: () -> Unit,
+    onEditMessage: (oldMessage: ChatMessage, newText: String) -> Unit,
     internetStatus: StatusInternet,
     modifier: Modifier = Modifier
 ) {
@@ -98,6 +104,9 @@ fun ActiveChatScreenContent(
     val isWaiting = status is ChatStatus.Loading
     val isReceiving = status is ChatStatus.Receiving
     val isGenerating = isWaiting || isReceiving
+
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editText by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(internetStatus) {
         if (internetStatus is StatusInternet.StatusOff) {
@@ -174,8 +183,32 @@ fun ActiveChatScreenContent(
                 contentPadding = PaddingValues(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)       // space between the message bubbles
             ) {
-                items(messages) { message ->
-                    ChatBubble(message = message)
+                items(messages, key = { it.id }) { message ->
+                    if (editingId != null && editingId == message.id) {
+                        EditMessageBubble(
+                            text = editText,
+                            onTextChange = { editText = it },
+                            confirmEnabled = editText.isNotBlank() && editText.trim() != message.text,
+                            onCancel = { editingId = null },
+                            onConfirm = {
+                                onEditMessage(message, editText.trim())
+                                editingId = null
+                            }
+                        )
+                    } else {
+                        val canAct = message.sender == Role.USER
+                                && status is ChatStatus.Idle
+                                && editingId == null
+
+                        val actions = if (canAct) listOf(
+                            MessageAction(Icons.Outlined.Edit, R.string.message_edit_button_desc) {
+                                editText = message.text
+                                editingId = message.id
+                            }
+                        ) else emptyList()
+
+                        ChatBubble(message = message, actions = actions, isReceiving = isReceiving && message.id == messages.last().id)
+                    }
                 }
 
                 if (isWaiting) {
@@ -204,11 +237,12 @@ fun ActiveChatScreenContent(
 @Preview(showBackground = true, name = "Normal chat")
 @Composable
 fun ActiveChatScreenPreview() {
+    var currentId = 0L
     MaterialTheme {
         val dummyMessages = remember {
             mutableStateListOf(
-                ChatMessage("Hi mentor!", Role.USER),
-                ChatMessage("Hi user!", Role.MODEL)
+                ChatMessage("Hi mentor!", Role.USER, currentId++),
+                ChatMessage("Hi user!", Role.MODEL, currentId++)
             )
         }
 
@@ -216,13 +250,14 @@ fun ActiveChatScreenPreview() {
             messages = dummyMessages,
             status = ChatStatus.Idle,
             onSendMessage = { msg ->
-                dummyMessages.add(ChatMessage(msg, Role.USER))
-                dummyMessages.add(ChatMessage("This is a preview of an answer from the mentor", Role.MODEL))
+                dummyMessages.add(ChatMessage(msg, Role.USER, currentId++))
+                dummyMessages.add(ChatMessage("This is a preview of an answer from the mentor", Role.MODEL, currentId++))
             },
             onRetry = {},
             onDismiss = {},
             onNavigateBack = {},
             onStop = {},
+            onEditMessage = { _, _ -> },
             internetStatus = StatusInternet.StatusOn
         )
     }
@@ -234,7 +269,7 @@ fun ActiveChatScreenLoadingPreview() {
     MaterialTheme {
         val dummyMessages = remember {
             mutableStateListOf(
-                ChatMessage("Hello mentor!", Role.USER)
+                ChatMessage("Hello mentor!", Role.USER, 1)
             )
         }
 
@@ -246,6 +281,7 @@ fun ActiveChatScreenLoadingPreview() {
             onDismiss = {},
             onNavigateBack = {},
             onStop = {},
+            onEditMessage = { _, _ -> },
             internetStatus = StatusInternet.StatusOn
         )
     }
@@ -257,7 +293,7 @@ fun ActiveChatScreenErrorPreview() {
     MaterialTheme {
         val dummyMessages = remember {
             mutableStateListOf(
-                ChatMessage("Hello mentor!", Role.USER)
+                ChatMessage("Hello mentor!", Role.USER, 1)
             )
         }
 
@@ -272,6 +308,7 @@ fun ActiveChatScreenErrorPreview() {
             onRetry = {},
             onDismiss = {},
             onStop = {},
+            onEditMessage = { _, _ -> },
             internetStatus = StatusInternet.StatusOff
         )
     }

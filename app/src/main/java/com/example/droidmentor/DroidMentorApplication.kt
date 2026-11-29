@@ -4,13 +4,14 @@ import android.app.Application
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
-import com.example.droidmentor.Networking.NetworkMonitor
+import com.example.droidmentor.networking.NetworkMonitor
 import com.example.droidmentor.data.local.AppDatabase
 import com.example.droidmentor.data.repository.ConversationRepository
 import com.example.droidmentor.data.repository.RoomConversationRepository
 import com.example.droidmentor.data.services.chat.ChatAPIService
 import com.example.droidmentor.data.services.chat.GeminiApiService
 import com.example.droidmentor.data.services.chat.createApiHttpClient
+import com.example.droidmentor.data.services.chat.fakes.FakeChatAPIService
 import com.example.droidmentor.preferences.DataStorePreferencesRepository
 import com.example.droidmentor.preferences.DependenciesContainer
 import com.example.droidmentor.preferences.PreferencesRepository
@@ -31,6 +32,7 @@ class DroidMentorApplication : Application(), DependenciesContainer {
             client = createApiHttpClient(OkHttp.create()),
             preferencesRepository = preferencesRepository
         )
+        //FakeChatAPIService()
     }
 
     override val conversationRepository: ConversationRepository by lazy {

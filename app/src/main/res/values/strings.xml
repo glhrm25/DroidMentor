@@ -5,7 +5,11 @@
     <string name="back_button_desc">Back</string>
     <string name="chat_textBar_placeHolder">Ask the Mentor…</string>
     <string name="message_send_button_desc">Send</string>
+    <string name="message_edit_button_desc">Edit Message</string>
+    <string name="message_edit_cancel_desc">Cancel edit</string>
+    <string name="message_edit_confirm_desc">Confirm edit</string>
     <string name="message_stop_button_desc">Stop</string>
+    <string name="message_show_actions">Show message actions</string>
     <string name ="retry_last_request_button_desc">Retry</string>
     <string name="active_chat_ignore_error_button_desc">Ignore</string>
     <string name="active_chat_default_error_message">An error happened while trying to communicate with mentor. %1$s</string>

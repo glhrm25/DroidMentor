@@ -3,6 +3,7 @@ package com.example.droidmentor.data.model.chat
 import com.example.droidmentor.data.local.entity.MessageEntity
 import com.example.droidmentor.data.services.chat.Content
 import com.example.droidmentor.data.services.chat.Part
+import java.util.UUID
 
 
 /**
@@ -21,7 +22,8 @@ enum class Role {
  */
 data class ChatMessage(
     val text: String,
-    val sender: Role
+    val sender: Role,
+    val id: Long
 ) {
     fun toContent(): Content =
         Content(
@@ -33,5 +35,6 @@ data class ChatMessage(
 fun MessageEntity.toChatMessage() =
     ChatMessage(
         text = this.text,
-        sender = Role.valueOf(this.role)
+        sender = Role.valueOf(this.role),
+        id = this.id
     )

@@ -4,14 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DialogSelection />
-      </SelectionState>
-      <SelectionState runConfigName="MainActivity">
-        <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-21T23:37:14.847315216Z">
+        <DropdownSelection timestamp="2026-11-29T17:26:17.518564200Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="Wireless" identifier="serviceName=adb-ee8084a-7nVTCw" />
+              <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\guilh\.android\avd\Pixel_8.avd" />
             </handle>
           </Target>
         </DropdownSelection>

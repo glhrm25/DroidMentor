@@ -1,4 +1,4 @@
-package com.example.droidmentor.Networking
+package com.example.droidmentor.networking
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -14,10 +14,10 @@ sealed class StatusInternet{
     data object StatusIdle: StatusInternet()
 }
 
-class NetworkMonitor(private val context: Context) {
+class NetworkMonitor(private val context: Context): NetworkInfo {
     /** callbackFlow é basicamente flow normal, diferença que internamente funciona à base de
      * de channel internamente, ou seja, quando alguém retira valor, valor sai do channel*/
-    val isOnline: Flow<StatusInternet> = callbackFlow {
+    override val isOnline: Flow<StatusInternet> = callbackFlow {
         val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
         val currentNetwork = connectivityManager.activeNetwork
         val caps = connectivityManager.getNetworkCapabilities(currentNetwork)
