@@ -30,7 +30,7 @@ class FakeGeminiApiService : ChatAPIService {
     override fun generateContentStream(history: List<Content>): Flow<String> = flow {
         val reply = "Esta é uma resposta simulada do mentor. " +
                 "Serve para testar a animação, o scroll e o estado da UI sem gastar pedidos à API. " +
-                "Recebeste ${history.size} mensagem(ns) no histórico."
+                "- Recebeste **${history.size} mensagem(ns)** no histórico."
 
         // Irregular chunks, like the real API
         delay(5.seconds)

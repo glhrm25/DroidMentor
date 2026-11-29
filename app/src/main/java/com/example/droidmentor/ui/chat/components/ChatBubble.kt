@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.model.chat.Role
 import com.example.droidmentor.ui.chat.MessageAction
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.m3.markdownColor
 
 /**
  * Visual component that renders a single chat message bubble along with its contextual actions.
@@ -83,11 +85,11 @@ fun ChatBubble(
             ) {
                 val shownText = rememberTypewriterText(message.text, enabled = isReceiving)
 
-                Text(
-                    text = shownText,
-                    color = textColor,
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                if (message.sender == Role.MODEL) {
+                    Markdown(content = shownText, colors = markdownColor(text = textColor))
+                } else {
+                    Text(text = shownText, color = textColor, style = MaterialTheme.typography.bodyLarge)
+                }
             }
 
             MessageActionsRow(actions = actions)
