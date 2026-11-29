@@ -65,24 +65,26 @@ fun ActiveChatScreen(
 /**
  * Stateless composable that builds the chat's visual structure.
  * It contains the top app bar, the message list (with automatic scrolling
- * to the latest message), the error dialog shown when [status] is an error,
- * and the bottom input bar, whose action button switches between send and stop
- * depending on [status].
+ * to the latest message and inline message editing), the error banner shown when
+ * [status] is an error, a snackbar for connectivity alerts, and the bottom input bar,
+ * whose action button switches between send and stop depending on [status].
  *
  * @param messages The current list of messages in the chat history.
  * @param onSendMessage Callback triggered when the user sends a new message.
  * @param onNavigateBack Callback triggered to navigate back to the previous screen.
  * @param status The current state of the chat (idle, loading, receiving or error).
- * It determines whether the stop button is shown and whether sending is allowed.
+ * It determines whether the stop button is shown, whether message actions are enabled,
+ * and whether sending is allowed.
  * @param onRetry Callback invoked to resend the last message after an error occurs.
  * @param onDismiss Callback invoked to clear the current error state and hide the error message.
  * @param onStop Callback invoked when the user taps the stop button to cancel the
  * response being generated.
- * @param onEditMessage TODO
- * @param internetStatus TODO
+ * @param onEditMessage Callback invoked when the user confirms an edit to an existing message,
+ * receiving the original [ChatMessage] and the updated text.
+ * @param internetStatus The current network connectivity state of the device.
+ * Determines whether sending messages is enabled and triggers an offline snackbar when disconnected.
  * @param modifier Modifier for the Scaffold root.
  */
-
 @Composable
 fun ActiveChatScreenContent(
     messages: List<ChatMessage>,
@@ -124,7 +126,6 @@ fun ActiveChatScreenContent(
         }
     }
 
-    // TODO: Rever isto (scroll automatico conforme vai chegando a mensagem)
     LaunchedEffect(lastMessageLength, status) {
         // !listState.isScrollInProgress -> User is not scrolling
         if (isReceiving && !listState.isScrollInProgress) {

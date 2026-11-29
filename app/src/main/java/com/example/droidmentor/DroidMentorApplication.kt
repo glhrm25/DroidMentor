@@ -11,7 +11,6 @@ import com.example.droidmentor.data.repository.RoomConversationRepository
 import com.example.droidmentor.data.services.chat.ChatAPIService
 import com.example.droidmentor.data.services.chat.GeminiApiService
 import com.example.droidmentor.data.services.chat.createApiHttpClient
-import com.example.droidmentor.data.services.chat.fakes.FakeChatAPIService
 import com.example.droidmentor.preferences.DataStorePreferencesRepository
 import com.example.droidmentor.preferences.DependenciesContainer
 import com.example.droidmentor.preferences.PreferencesRepository

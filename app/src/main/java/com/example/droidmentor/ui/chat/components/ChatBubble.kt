@@ -26,11 +26,18 @@ import com.example.droidmentor.data.model.chat.Role
 import com.example.droidmentor.ui.chat.MessageAction
 
 /**
- * Visual component that draws a single message bubble.
- * Its design (alignment, colors, and corner shape) adapts
- * depending on whether the sender is the user or the model (Mentor).
+ * Visual component that renders a single chat message bubble along with its contextual actions.
  *
- * @param message The data object containing the message text and the sender's identity.
+ * Adapts horizontal alignment, background and text colors, and corner radius depending on whether
+ * the message was sent by [Role.USER] or [Role.MODEL]. Smoothly animates container size changes
+ * as content grows, applies a typewriter text reveal when [isReceiving] is active, and displays
+ * any provided [actions] underneath the bubble.
+ *
+ * @param message The [ChatMessage] containing the text content and sender role to display.
+ * @param actions Optional list of contextual [MessageAction] items rendered below the bubble
+ * (e.g., an edit button for user messages). Defaults to an empty list.
+ * @param isReceiving Whether this message is currently being streamed from the model, enabling
+ * incremental typewriter text animation. Defaults to `false`.
  */
 @Composable
 fun ChatBubble(

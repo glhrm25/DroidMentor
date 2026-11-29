@@ -27,11 +27,39 @@ import kotlinx.serialization.SerializationException
 import java.io.IOException
 import java.util.concurrent.CancellationException
 
-
+/**
+ * Implementation of [ChatAPIService] that communicates with the Google Gemini REST API
+ * using Server-Sent Events (SSE) to stream generated responses.
+ *
+ * Retrieves the user's API key from [preferencesRepository] on each request, posts the
+ * conversation history to [API_URL] via [client], parses incoming JSON chunks into domain
+ * text fragments, and maps network, serialization, or API policy errors into [ChatException]
+ * subtypes.
+ *
+ * @property client Configured Ktor [HttpClient] with SSE and content negotiation support.
+ * @property preferencesRepository Repository used to retrieve the stored Gemini API key.
+ */
 class GeminiApiService(
     private val client: HttpClient,
     private val preferencesRepository: PreferencesRepository
 ): ChatAPIService {
+
+    /**
+     * Streams generated response text chunks from the Gemini API for the given conversation [history].
+     *
+     * Validates that a non-blank API key exists before opening an SSE POST session to [API_URL].
+     * Each non-empty event payload is deserialized into a [GeminiResponse]:
+     * - Emits concatenated text parts from the first candidate whenever available.
+     * - Throws [MissingApiKeyException] if no valid API key is configured.
+     * - Throws [ParsingException] if an SSE payload cannot be deserialized.
+     * - Throws [BlockedRequestException] if the prompt or response is blocked by safety/policy filters.
+     * - Throws [ResponseTruncatedException] if generation stops due to `MAX_TOKENS`.
+     * - Maps underlying transport and timeout failures into [RequestTimeoutException],
+     * [NoConnectivityException], or [UnexpectedChatException], while propagating [CancellationException].
+     *
+     * @param history Ordered list of [Content] turns representing the conversation context.
+     * @return A cold [Flow] emitting incremental text chunks as they arrive from the model.
+     */
     override fun generateContentStream(history: List<Content>): Flow<String> =
         flow {
             val apiKey = preferencesRepository.apiKey

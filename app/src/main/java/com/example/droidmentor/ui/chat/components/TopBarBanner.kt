@@ -13,6 +13,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.droidmentor.R
 
+/**
+ * Top app bar composable for the chat screen, displaying the screen [title] and a back
+ * navigation icon button.
+ *
+ * Styled with Material 3 `primaryContainer` colors and uses an auto-mirrored back arrow
+ * to support both left-to-right and right-to-left layouts.
+ *
+ * @param title Text displayed as the title of the top app bar.
+ * @param onNavigateBack Callback invoked when the user taps the back navigation icon.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopBarBanner(title: String, onNavigateBack: () -> Unit ) {
@@ -33,5 +43,4 @@ fun TopBarBanner(title: String, onNavigateBack: () -> Unit ) {
             }
         }
     )
-
 }

@@ -19,12 +19,17 @@ enum class Role {
  *
  * @property text The body text of the message.
  * @property sender The author ([Role]) who sent the message.
+ * @property id Unique database identifier of the persisted message.
  */
 data class ChatMessage(
     val text: String,
     val sender: Role,
     val id: Long
 ) {
+    /**
+     * Converts this domain message into an API-compatible [Content] payload,
+     * mapping [sender] to its lowercase role string and wrapping [text] in a [Part].
+     */
     fun toContent(): Content =
         Content(
             role = sender.name.lowercase(),
@@ -32,6 +37,9 @@ data class ChatMessage(
         )
 }
 
+/**
+ * Maps a persisted Room [MessageEntity] into its corresponding [ChatMessage] domain model.
+ */
 fun MessageEntity.toChatMessage() =
     ChatMessage(
         text = this.text,

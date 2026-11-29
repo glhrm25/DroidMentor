@@ -8,6 +8,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 
+/**
+ * Progressively reveals [fullText] character by character to create a smooth typewriter animation
+ * while a message is streaming.
+ *
+ * When [enabled] is `false` (such as for historical messages loaded from storage or after streaming
+ * finishes), the full text is returned immediately without animation. When [enabled] is `true`,
+ * advances the visible character count approximately once per frame (16 ms), dynamically scaling the
+ * step size between 1 and 12 characters based on how far behind the animation is so it catches up
+ * smoothly during fast streams.
+ *
+ * @param fullText The complete text accumulated so far for the message.
+ * @param enabled Whether the progressive reveal animation should run.
+ * @return The substring of [fullText] currently visible on screen.
+ */
 @Composable
 fun rememberTypewriterText(fullText: String, enabled: Boolean): String {
     // Starts at the full length if not animating (e.g. old messages loaded from history)

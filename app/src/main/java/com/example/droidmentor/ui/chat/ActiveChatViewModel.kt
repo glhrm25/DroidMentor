@@ -10,7 +10,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.droidmentor.networking.StatusInternet
 import com.example.droidmentor.data.services.chat.Content
-import com.example.droidmentor.data.services.chat.GeminiApiService
 import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.model.chat.Role
 import com.example.droidmentor.buildLLogTag
@@ -36,8 +35,15 @@ import kotlinx.coroutines.withContext
 
 /**
  * ViewModel responsible for managing the state and business logic of the active chat screen.
- * Maintains conversation history in memory, updates UI state flows, and coordinates
- * asynchronous request processing with [GeminiApiService].
+ *
+ * Loads persisted conversation history via [conversationRepository] when a conversation ID is
+ * present in [savedStateHandle], exposes reactive UI and connectivity states through [state] and
+ * [isOnline], and coordinates streaming response generation with [apiService].
+ *
+ * @property apiService Service responsible for streaming generated responses from the AI model.
+ * @property conversationRepository Repository used to create conversations and persist, update, or delete messages.
+ * @param networkMonitor Connectivity observer exposed through [isOnline].
+ * @property savedStateHandle State handle used to read and persist the active conversation ID ([CHAT_ID_KEY]).
  */
 class ActiveChatViewModel(
     private val apiService: ChatAPIService,
@@ -50,8 +56,15 @@ class ActiveChatViewModel(
 
     private val chatId get() = savedStateHandle.get<Long>(CHAT_ID_KEY)
     private val _state = MutableStateFlow(ChatUIState())
+
+    /**
+     * Reactive stream of the current chat screen state, including message history and request status.
+     */
     val state: StateFlow<ChatUIState> = _state.asStateFlow()
 
+    /**
+     * Reactive stream reflecting the device's current internet connectivity status.
+     */
     val isOnline: StateFlow<StatusInternet> = networkMonitor.isOnline
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StatusInternet.StatusIdle)
 
@@ -66,6 +79,10 @@ class ActiveChatViewModel(
         }
     }
 
+    /**
+     * Loads the stored messages for the current [chatId] from [conversationRepository],
+     * or returns an empty list if no conversation has been created yet.
+     */
     private suspend fun getStoredMessages(): List<ChatMessage> =
         chatId?.let { chatId ->
             conversationRepository.getMessages(chatId)
@@ -75,6 +92,11 @@ class ActiveChatViewModel(
                 }
         } ?: emptyList()
 
+    /**
+     * Launches a coroutine in [viewModelScope], tracking it in [workingJob] until completion.
+     *
+     * @param block Suspending operation to execute.
+     */
     private fun launchWork(block: suspend () -> Unit) {
         val job = viewModelScope.launch { block() }
         workingJob = job
@@ -85,7 +107,10 @@ class ActiveChatViewModel(
 
     /**
      * Sends a new user message to the chat.
-     * Appends the user's message to the local state and starts a response generation through [startGeneration].
+     *
+     * Ignored if the ViewModel is currently busy processing another operation.
+     * Trims [userText], persists the message, appends it to [state], and triggers
+     * response generation through [startGeneration].
      *
      * @param userText The raw text string entered by the user.
      */
@@ -95,12 +120,24 @@ class ActiveChatViewModel(
         }
     }
 
+    /**
+     * Persists a user message with [text], appends it to [state], and starts response generation.
+     *
+     * @param text Sanitized user message text.
+     */
     private suspend fun saveAndGenerate(text: String) {
         val newMessage = saveMessage(MessageContent(text = text, sender = Role.USER))
         _state.set { it.copy(messages = it.messages + newMessage) }
         startGeneration()
     }
 
+    /**
+     * Persists [msg] in [conversationRepository], creating a new conversation and storing its ID
+     * in [savedStateHandle] if [chatId] is not yet set.
+     *
+     * @param msg Domain content and sender role of the message to save.
+     * @return The persisted [ChatMessage] assigned its database ID.
+     */
     private suspend fun saveMessage(msg: MessageContent): ChatMessage {
         val id = chatId ?: conversationRepository
             .createConversation(msg.text)
@@ -114,16 +151,15 @@ class ActiveChatViewModel(
     }
 
     /**
-     * Requests a response from the mentor for the current conversation.
-     * Sets the status to [ChatStatus.Loading], converts the chat history into
-     * API-compatible [Content] objects and collects the response stream from
-     * [GeminiApiService] in a coroutine stored in [workingJob].
+     * Requests a streaming response from [apiService] for the current conversation history.
      *
-     * The first chunk creates the model's message and moves the status to
-     * [ChatStatus.Receiving]; each following chunk is appended to that message.
-     * If the stream fails, the status becomes [ChatStatus.Error] (any partial
-     * response is kept in the history). When the coroutine ends, whether normally or by cancellation,
-     * the status returns to [ChatStatus.Idle] and [workingJob] is cleared, unless it is an error.
+     * Transitions [state] to [ChatStatus.Loading] and maps the current messages into API-compatible
+     * [Content] objects. The first received chunk persists a new [Role.MODEL] message and moves
+     * the status to [ChatStatus.Receiving]; subsequent chunks are appended to that message.
+     *
+     * In the `finally` block, if any reply was generated, its final accumulated text is persisted
+     * inside [NonCancellable] so partial responses survive cancellation. Unless an error occurred,
+     * the status is reset to [ChatStatus.Idle].
      */
     private suspend fun startGeneration() {
         if (_state.value.status !is ChatStatus.Idle && _state.value.status !is ChatStatus.Error) {
@@ -168,6 +204,12 @@ class ActiveChatViewModel(
         }
     }
 
+    /**
+     * Updates [state] with a [ChatStatus.Error] containing details from [e],
+     * preserving any pre-existing error state.
+     *
+     * @param e The exception caught during an operation.
+     */
     private fun handleError(e: Exception) {
         if (_state.value.status !is ChatStatus.Error)       // Doesn't override previous errors
             _state.set { current ->
@@ -180,6 +222,12 @@ class ActiveChatViewModel(
             }
     }
 
+    /**
+     * Executes [op] safely, propagating [CancellationException] while routing any other
+     * [Exception] to [handleError].
+     *
+     * @param op Suspending block to execute.
+     */
     private suspend fun execOp(op: suspend () -> Unit) =
         try {
             op()
@@ -191,8 +239,8 @@ class ActiveChatViewModel(
         }
 
     /**
-     * Clears the current error state, returning the chat to [ChatStatus.Idle].
-     * It does not change the message history.
+     * Clears the current error state, returning the chat to [ChatStatus.Idle]
+     * without modifying the message history.
      */
     fun dismissError(){
         if (_state.value.status is ChatStatus.Error) {
@@ -201,10 +249,11 @@ class ActiveChatViewModel(
     }
 
     /**
-     * Retries the last request after an error.
-     * If the last message is a (partial) response from the model, it is discarded
-     * so that the history ends with the user's message, and a new generation is
-     * started through [startGeneration].
+     * Retries the last request after a failure.
+     *
+     * Ignored unless [state] is currently [ChatStatus.Error] and no job is active.
+     * If the last message in the history is a partial response from [Role.MODEL], it is deleted
+     * from both [conversationRepository] and [state] before restarting generation via [startGeneration].
      */
     fun retryLastRequest() {
         if (_state.value.status !is ChatStatus.Error || workingJob?.isActive == true) {
@@ -225,14 +274,25 @@ class ActiveChatViewModel(
     }
 
     /**
-     * Cancels the response currently being generated, if any.
-     * Any text already received is kept in the history. The status returns to
-     * [ChatStatus.Idle] once the canceled coroutine finishes (see [startGeneration]).
+     * Cancels the active response generation job, if any.
+     *
+     * Any partial response text received up to cancellation is preserved in history and
+     * persisted, and the status returns to [ChatStatus.Idle] once the coroutine finishes.
      */
     fun cancelResponse() {
         workingJob?.cancel()
     }
 
+    /**
+     * Replaces an existing user message with [newText] and regenerates the conversation from that point.
+     *
+     * Ignored if the ViewModel is currently busy. Deletes [oldMessage] and all subsequent messages
+     * from [conversationRepository] and [state], then persists the trimmed [newText] and triggers
+     * a new response via [saveAndGenerate].
+     *
+     * @param oldMessage The existing [ChatMessage] being edited.
+     * @param newText The updated text entered by the user.
+     */
     fun editMessage(oldMessage: ChatMessage, newText: String) {
         if (isBusy) return
 
@@ -248,13 +308,27 @@ class ActiveChatViewModel(
         }
     }
 
+    /**
+     * Atomically updates the value of this [MutableStateFlow] using [transform].
+     */
     private inline fun <T> MutableStateFlow<T>.set(transform: (current: T) -> T) {
         value = transform(value)
     }
 
     companion object {
+        /**
+         * Key used in [SavedStateHandle] to store and retrieve the active conversation ID.
+         */
         const val CHAT_ID_KEY = ChatHistoryActivity.EXTRA_CONVERSATION_ID
 
+        /**
+         * Creates a [ViewModelProvider.Factory] for instantiating [ActiveChatViewModel] with
+         * its required dependencies and a [SavedStateHandle].
+         *
+         * @param chatApiService Service used to stream responses from the AI model.
+         * @param conversationRepository Repository for managing persisted conversations and messages.
+         * @param networkMonitor Monitor providing internet connectivity updates.
+         */
         fun factory(
             chatApiService: ChatAPIService,
             conversationRepository: ConversationRepository,
