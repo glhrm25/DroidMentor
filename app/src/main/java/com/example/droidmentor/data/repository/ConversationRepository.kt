@@ -16,6 +16,7 @@ interface ConversationRepository {
 
     /**
      * Observable stream of all conversations ordered by recent activity.
+     * Fails with [com.example.droidmentor.data.model.PersistenceException] if they cannot be read.
      */
     val allConversations: Flow<List<ConversationEntity>>
 

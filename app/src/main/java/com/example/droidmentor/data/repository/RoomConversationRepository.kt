@@ -6,6 +6,9 @@ import com.example.droidmentor.data.local.entity.ConversationEntity
 import com.example.droidmentor.data.local.entity.MessageEntity
 import com.example.droidmentor.data.model.ConversationSnapshot
 import kotlinx.coroutines.flow.Flow
+import android.database.sqlite.SQLiteException
+import com.example.droidmentor.data.model.PersistenceException
+import kotlinx.coroutines.flow.catch
 
 /**
  * [ConversationRepository] implementation backed by the Room database.
@@ -20,6 +23,11 @@ class RoomConversationRepository(
 
     override val allConversations: Flow<List<ConversationEntity>> =
         conversationDao.getAllConversations()
+            .catch { error ->
+                throw if (error is SQLiteException)
+                    PersistenceException("Failed to read the conversations", error)
+                else error
+            }
 
     override suspend fun getConversationById(id: Long): ConversationEntity? {
         return conversationDao.getConversationById(id)
