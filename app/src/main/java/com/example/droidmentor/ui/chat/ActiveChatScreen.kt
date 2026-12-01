@@ -105,10 +105,19 @@ fun ActiveChatScreenContent(
 
     val isWaiting = status is ChatStatus.Loading
     val isReceiving = status is ChatStatus.Receiving
-    val isGenerating = isWaiting || isReceiving
+    val isBusy = isWaiting || isReceiving
 
+    var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editText by rememberSaveable { mutableStateOf("") }
+
+    // Selection and editing only make sense while the chat is idle
+    LaunchedEffect(status) {
+        if (status !is ChatStatus.Idle) {
+            selectedId = null
+            editingId = null
+        }
+    }
 
     LaunchedEffect(internetStatus) {
         if (internetStatus is StatusInternet.StatusOff) {
@@ -129,7 +138,6 @@ fun ActiveChatScreenContent(
     LaunchedEffect(lastMessageLength, status) {
         // !listState.isScrollInProgress -> User is not scrolling
         if (isReceiving && !listState.isScrollInProgress) {
-            // scrollOffset = Int.MAX_VALUE guarantees that the UI follows the new messages, even if it leaves the screen
             withFrameNanos { }
             val totalItems = listState.layoutInfo.totalItemsCount
             if (totalItems > 0) {
@@ -163,7 +171,7 @@ fun ActiveChatScreenContent(
                         }
                     },
                     onStop = onStop,
-                    stopEnabled = isGenerating
+                    stopEnabled = isBusy
                 )
             }
         }
@@ -185,7 +193,7 @@ fun ActiveChatScreenContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp)       // space between the message bubbles
             ) {
                 items(messages, key = { it.id }) { message ->
-                    if (editingId != null && editingId == message.id) {
+                    if (editingId == message.id) {
                         EditMessageBubble(
                             text = editText,
                             onTextChange = { editText = it },
@@ -203,12 +211,21 @@ fun ActiveChatScreenContent(
 
                         val actions = if (canAct) listOf(
                             MessageAction(Icons.Outlined.Edit, R.string.message_edit_button_desc) {
+                                selectedId = null
                                 editText = message.text
                                 editingId = message.id
                             }
                         ) else emptyList()
 
-                        ChatBubble(message = message, actions = actions, isReceiving = isReceiving && message.id == messages.last().id)
+                        ChatBubble(
+                            message = message,
+                            actions = actions,
+                            actionsVisible = canAct && selectedId == message.id,
+                            isReceiving = isReceiving,
+                            onClick = if (canAct) {
+                                { selectedId = if (selectedId == message.id) null else message.id }
+                            } else null
+                        )
                     }
                 }
 

@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -483,5 +484,21 @@ class ActiveChatTests {
         assertEquals("db delete error", vm.errorDetail())
         assertEquals(listOf(Role.USER to "u1", Role.MODEL to "m1"), vm.texts)
         assertTrue(api.receivedHistories.isEmpty())
+    }
+
+    @Test
+    fun `leaveConversation closes the active session and then calls back`() = runTest {
+        // Arrange
+        val id = repo.createConversation("Open")
+        val vm = createViewModel(chatId = id)
+        var left = false
+
+        // Act
+        vm.leaveChat { left = true }
+        advanceUntilIdle()
+
+        // Assert
+        assertTrue(left)
+        assertNull(repo.getActiveConversation())
     }
 }

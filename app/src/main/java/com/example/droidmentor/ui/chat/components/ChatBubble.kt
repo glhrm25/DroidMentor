@@ -1,9 +1,11 @@
 package com.example.droidmentor.ui.chat.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,10 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.droidmentor.data.model.chat.ChatMessage
+import com.example.droidmentor.R
 import com.example.droidmentor.data.model.chat.Role
 import com.example.droidmentor.ui.chat.MessageAction
 import com.mikepenz.markdown.m3.Markdown
@@ -45,7 +50,9 @@ import com.mikepenz.markdown.m3.markdownColor
 fun ChatBubble(
     message: ChatMessage,
     actions: List<MessageAction> = emptyList(),
-    isReceiving: Boolean = false
+    actionsVisible: Boolean = false,
+    isReceiving: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
     val backgroundColor: Color
     val textColor: Color
@@ -80,19 +87,30 @@ fun ChatBubble(
                             stiffness = Spring.StiffnessMediumLow
                         )
                     )
+                    .clip(shape)
+                    .then(
+                        if (onClick != null) Modifier.clickable(
+                            onClickLabel = stringResource(R.string.message_show_actions),
+                            onClick = onClick
+                        ) else Modifier
+                    )
                     .background(color = backgroundColor, shape = shape)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                val shownText = rememberTypewriterText(message.text, enabled = isReceiving)
-
-                if (message.sender == Role.MODEL) {
-                    Markdown(content = shownText, colors = markdownColor(text = textColor))
-                } else {
-                    Text(text = shownText, color = textColor, style = MaterialTheme.typography.bodyLarge)
+                /*if (message.sender == Role.USER) {
+                    Text(text = message.text, color = textColor, style = MaterialTheme.typography.bodyLarge)
                 }
+                else {
+                    val shownText = rememberTypewriterText(message.text, enabled = isReceiving)
+                    Markdown(content = shownText, colors = markdownColor(text = textColor))
+                }*/
+                val shownText = rememberTypewriterText(message.text, enabled = isReceiving)
+                Text(text = shownText, color = textColor, style = MaterialTheme.typography.bodyLarge)
             }
 
-            MessageActionsRow(actions = actions)
+            AnimatedVisibility(visible = actionsVisible) {
+                MessageActionsRow(actions = actions)
+            }
         }
     }
 }

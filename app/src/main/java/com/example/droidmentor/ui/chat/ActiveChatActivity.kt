@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -44,11 +45,12 @@ class ActiveChatActivity: ComponentActivity() {
         super.onCreate(savedInstanceState)
         Log.v(logTag, "onCreate() on ${hashCode()}")
         enableEdgeToEdge()
+        onBackPressedDispatcher.addCallback{ leaveConversation() }
         setContent {
             DroidMentorTheme {
                 ActiveChatScreen(
                     viewModel = viewModel,
-                    onNavigateBack = { finish() }
+                    onNavigateBack = { leaveConversation() }
                 )
             }
         }
@@ -69,4 +71,11 @@ class ActiveChatActivity: ComponentActivity() {
         Log.v(logTag, "onDestroy() on ${hashCode()}")
     }
 
+    /**
+     * Exits the current chat session by clearing the active conversation state via [viewModel]
+     * and finishing the activity once cleanup completes.
+     */
+    private fun leaveConversation() {
+        viewModel.leaveChat { finish() }
+    }
 }

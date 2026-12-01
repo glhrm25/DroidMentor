@@ -239,6 +239,20 @@ class ActiveChatViewModel(
         }
 
     /**
+     * Clears the currently active conversation in [conversationRepository] and invokes [onLeft]
+     * once the operation finishes.
+     *
+     * @param onLeft Callback executed after the active conversation has been cleared (e.g., to finish
+     * the hosting screen or navigate back).
+     */
+    fun leaveChat(onLeft: () -> Unit) {
+        viewModelScope.launch {
+            conversationRepository.clearActiveConversation()
+            onLeft()
+        }
+    }
+
+    /**
      * Clears the current error state, returning the chat to [ChatStatus.Idle]
      * without modifying the message history.
      */
