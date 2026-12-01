@@ -31,6 +31,8 @@ import com.example.droidmentor.data.model.chat.Role
 import com.example.droidmentor.ui.chat.MessageAction
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
+import com.mikepenz.markdown.m3.markdownTypography
+import com.mikepenz.markdown.model.markdownAnimations
 
 /**
  * Visual component that renders a single chat message bubble along with its contextual actions.
@@ -97,15 +99,32 @@ fun ChatBubble(
                     .background(color = backgroundColor, shape = shape)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                /*if (message.sender == Role.USER) {
-                    Text(text = message.text, color = textColor, style = MaterialTheme.typography.bodyLarge)
+                if (message.sender == Role.USER) {
+                    Text(
+                        text = message.text,
+                        color = textColor,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                } else {
+                    // Only shows message in Markdown format when it was totally received
+                    // Markdown library is not compatible with the "show message chunks while receiving" thing
+                    if (isReceiving) {
+                        val shownText = rememberTypewriterText(message.text, enabled = true)
+                        Text(
+                            text = shownText,
+                            color = textColor,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    } else {
+                        Markdown(
+                            content = message.text,
+                            colors = markdownColor(text = textColor),
+                            typography = markdownTypography(
+                                text = MaterialTheme.typography.bodyLarge
+                            )
+                        )
+                    }
                 }
-                else {
-                    val shownText = rememberTypewriterText(message.text, enabled = isReceiving)
-                    Markdown(content = shownText, colors = markdownColor(text = textColor))
-                }*/
-                val shownText = rememberTypewriterText(message.text, enabled = isReceiving)
-                Text(text = shownText, color = textColor, style = MaterialTheme.typography.bodyLarge)
             }
 
             AnimatedVisibility(visible = actionsVisible) {

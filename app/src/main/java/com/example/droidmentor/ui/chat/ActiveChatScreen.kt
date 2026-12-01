@@ -221,7 +221,7 @@ fun ActiveChatScreenContent(
                             message = message,
                             actions = actions,
                             actionsVisible = canAct && selectedId == message.id,
-                            isReceiving = isReceiving,
+                            isReceiving = isReceiving && message.id == messages.last().id,
                             onClick = if (canAct) {
                                 { selectedId = if (selectedId == message.id) null else message.id }
                             } else null

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Progressively reveals [fullText] character by character to create a smooth typewriter animation
@@ -33,11 +34,10 @@ fun rememberTypewriterText(fullText: String, enabled: Boolean): String {
             return@LaunchedEffect
         }
         while (shownLength < fullText.length) {
-            // The further behind, the faster it types, so it never lags too much
             val behind = fullText.length - shownLength
             val step = (behind / 8).coerceIn(1, 12)
             shownLength = (shownLength + step).coerceAtMost(fullText.length)
-            delay(16)   // about one frame
+            delay(16.milliseconds)   // about one frame
         }
     }
 
