@@ -15,6 +15,8 @@ import com.example.droidmentor.data.model.chat.Role
 import com.example.droidmentor.buildLLogTag
 import com.example.droidmentor.R
 import com.example.droidmentor.data.model.chat.MessageContent
+import com.example.droidmentor.data.model.chat.MissingApiKeyException
+import com.example.droidmentor.data.model.chat.RequestTimeoutException
 import com.example.droidmentor.data.model.chat.toChatMessage
 import com.example.droidmentor.data.repository.ConversationRepository
 import com.example.droidmentor.data.services.chat.ChatAPIService
@@ -213,10 +215,24 @@ class ActiveChatViewModel(
     private fun handleError(e: Exception) {
         if (_state.value.status !is ChatStatus.Error)       // Doesn't override previous errors
             _state.set { current ->
+                val (messageId, detailedMessage) = when (e) {
+                    is MissingApiKeyException -> {
+
+                        Pair(R.string.active_chat_missing_key_message, "No api key")
+                    }
+                    is RequestTimeoutException -> {
+                        Pair(R.string.active_chat_default_error_message, "A ligação excedeu o tempo limite. Tenta novamente.")
+                    }
+
+                    else -> {
+                        Pair(R.string.active_chat_default_error_message, e.message ?: "Erro desconhecido.")
+                    }
+                }
                 current.copy(
                     status = ChatStatus.Error(
-                        R.string.active_chat_default_error_message,
-                        e.message ?: ""
+                        messageId,
+                        detailedMessage
+
                     )
                 )
             }

@@ -6,6 +6,7 @@ import com.example.droidmentor.data.model.chat.ChatException
 import com.example.droidmentor.data.model.chat.MissingApiKeyException
 import com.example.droidmentor.data.model.chat.NoConnectivityException
 import com.example.droidmentor.data.model.chat.ParsingException
+import com.example.droidmentor.data.model.chat.RateLimitExceededException
 import com.example.droidmentor.data.model.chat.RequestTimeoutException
 import com.example.droidmentor.data.model.chat.ResponseTruncatedException
 import com.example.droidmentor.data.model.chat.UnexpectedChatException
@@ -113,7 +114,18 @@ class GeminiApiService(
         }.catch { e ->
             throw when(e) {
                 is ChatException, is CancellationException -> e
-                is SSEClientException -> IllegalStateException("TODO - ERROS DO SSE - SIMÃO TRABALHA NERD")
+                is SSEClientException -> {
+                    // 1. Apanhar o Código HTTP
+                    val statusCode = e.response?.status?.value
+
+                    // 2. Traduzir o número para uma Exception do vosso projeto
+                    when (statusCode) {
+                        429 -> RateLimitExceededException("Demasiados pedidos!")
+                        in 500..599 -> UnexpectedChatException("Erro no servidor da Google ($statusCode).")
+
+                        else -> UnexpectedChatException("Erro HTTP não tratado: $statusCode")
+                    }
+                }
                 is HttpRequestTimeoutException -> RequestTimeoutException(e.message, e)
                 is IOException -> NoConnectivityException(e.message, e)
                 else -> UnexpectedChatException(e.message, e)
