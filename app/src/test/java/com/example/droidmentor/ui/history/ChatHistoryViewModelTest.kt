@@ -141,17 +141,4 @@ class ChatHistoryViewModelTest {
         assertEquals(first, repository.getActiveConversation()?.id)
         assertFalse(repository.getConversationById(second)!!.isActive)
     }
-
-    @Test
-    fun `endActiveSession leaves no active conversation`() = runTest {
-        // Arrange
-        seedConversationWithMessages("Open")
-        val vm = ChatHistoryViewModel(repository)
-
-        // Act
-        vm.endActiveSession()
-
-        // Assert
-        assertNull(repository.getActiveConversation())
-    }
 }

@@ -75,14 +75,4 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
-    /**
-     * Called when the user comes back to the Title (e.g. presses back on the Active Chat screen).
-     * Returning here means the conversation was explicitly left, so the session is closed and
-     * will not be resumed on the next launch.
-     */
-    override fun onRestart() {
-        super.onRestart()
-        viewModel.endActiveSession()
-    }
 }

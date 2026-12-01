@@ -7,8 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.example.droidmentor.ui.chat.ActiveChatActivity
-import com.example.droidmentor.data.local.AppDatabase
-import com.example.droidmentor.data.repository.RoomConversationRepository
+import com.example.droidmentor.preferences.DependenciesContainer
 import com.example.droidmentor.ui.theme.DroidMentorTheme
 
 /**
@@ -54,13 +53,15 @@ class ChatHistoryActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * The dependencies to be used, obtained from the application (service locator).
+     */
+    private val dependencies: DependenciesContainer by lazy {
+        application as DependenciesContainer
+    }
+
     private val viewModel: ChatHistoryViewModel by viewModels {
-        val database = AppDatabase.getInstance(applicationContext)
-        val repository = RoomConversationRepository(
-            conversationDao = database.conversationDao(),
-            messageDao = database.messageDao()
-        )
-        ChatHistoryViewModel.Factory(repository)
+        ChatHistoryViewModel.Factory(dependencies.conversationRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,13 +85,5 @@ class ChatHistoryActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Called when the user comes back to this screen (e.g. presses back on the Active Chat screen).
-     * Leaving the conversation explicitly closes the active session, so it is not resumed on the
-     * next app launch.
-     */
-    override fun onRestart() {
-        super.onRestart()
-        viewModel.endActiveSession()
-    }
+
 }

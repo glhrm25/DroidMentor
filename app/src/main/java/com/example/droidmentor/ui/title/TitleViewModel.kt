@@ -74,15 +74,6 @@ class TitleViewModel(
         _startupState.value = StartupState.ShowTitle
     }
 
-    /**
-     * Closes the active session. Called when the user explicitly navigates back to the Title.
-     */
-    fun endActiveSession() {
-        viewModelScope.launch {
-            repository.clearActiveConversation()
-        }
-    }
-
     @Suppress("UNCHECKED_CAST")
     class Factory(private val repository: ConversationRepository) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

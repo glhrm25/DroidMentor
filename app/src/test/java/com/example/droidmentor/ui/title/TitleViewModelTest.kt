@@ -83,19 +83,4 @@ class TitleViewModelTest {
         // Assert
         assertEquals(StartupState.ResumeConversation(newest), vm.startupState.value)
     }
-
-    @Test
-    fun `endActiveSession prevents the redirect on the next launch`() = runTest {
-        // Arrange
-        repository.createConversation("Left open")
-        TitleViewModel(repository).endActiveSession()
-        val nextLaunch = TitleViewModel(repository)
-
-        // Act
-        nextLaunch.resolveStartup(isColdStart = true)
-
-        // Assert
-        assertNull(repository.getActiveConversation())
-        assertEquals(StartupState.ShowTitle, nextLaunch.startupState.value)
-    }
 }

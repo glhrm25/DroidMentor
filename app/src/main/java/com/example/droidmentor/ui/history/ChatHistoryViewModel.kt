@@ -113,16 +113,6 @@ class ChatHistoryViewModel(
     }
 
     /**
-     * Closes the active session. Called when the user explicitly navigates back from the
-     * Active Chat screen to this screen.
-     */
-    fun endActiveSession() {
-        viewModelScope.launch {
-            repository.clearActiveConversation()
-        }
-    }
-
-    /**
      * Creates a new conversation and invokes the callback with the new conversation ID.
      *
      * @param title The initial title for the conversation.
