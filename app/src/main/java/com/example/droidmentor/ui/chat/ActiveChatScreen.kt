@@ -19,12 +19,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.droidmentor.networking.StatusInternet
 import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.model.chat.Role
-import com.example.droidmentor.ui.chat.components.ChatBubble
 import com.example.droidmentor.ui.chat.components.ChatErrorBanner
 import com.example.droidmentor.ui.chat.components.ChatInputBar
 import com.example.droidmentor.ui.chat.components.EditMessageBubble
 import com.example.droidmentor.ui.chat.components.EmptyChatPlaceholder
+import com.example.droidmentor.ui.chat.components.ModelBubble
 import com.example.droidmentor.ui.chat.components.TopBarBanner
+import com.example.droidmentor.ui.chat.components.UserBubble
 
 
 /**
@@ -48,6 +49,7 @@ fun ActiveChatScreen(
     val internetStatus by viewModel.isOnline.collectAsState()
 
     ActiveChatScreenContent(
+        title = state.title,
         messages = state.messages,
         onSendMessage = viewModel::sendMessage,
         onNavigateBack = onNavigateBack,
@@ -69,6 +71,7 @@ fun ActiveChatScreen(
  * [status] is an error, a snackbar for connectivity alerts, and the bottom input bar,
  * whose action button switches between send and stop depending on [status].
  *
+ * @param title The chat's title, or null to show the app name (e.g. a chat that has no messages yet)
  * @param messages The current list of messages in the chat history.
  * @param onSendMessage Callback triggered when the user sends a new message.
  * @param onNavigateBack Callback triggered to navigate back to the previous screen.
@@ -87,6 +90,7 @@ fun ActiveChatScreen(
  */
 @Composable
 fun ActiveChatScreenContent(
+    title: String?,
     messages: List<ChatMessage>,
     onSendMessage: (String) -> Unit,
     onNavigateBack: () -> Unit,
@@ -111,47 +115,35 @@ fun ActiveChatScreenContent(
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editText by rememberSaveable { mutableStateOf("") }
 
-    // Selection and editing only make sense while the chat is idle
-    LaunchedEffect(status) {
-        if (status !is ChatStatus.Idle) {
-            selectedId = null
-            editingId = null
-        }
-    }
-
+    val offlineMessage = stringResource(R.string.no_internet_message)
     LaunchedEffect(internetStatus) {
         if (internetStatus is StatusInternet.StatusOff) {
             snackbarHostState.showSnackbar(
-                message = "Sem ligação à Internet. As mensagens não serão enviadas.",
+                message = offlineMessage,
                 duration = SnackbarDuration.Short
             )
         }
     }
 
-    // Scrolls to the bottom everytime there's a new message
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
-        }
-    }
+    // Keeps the list at the bottom: animated for a new message, immediate while text is arriving
+    LaunchedEffect(messages.size, lastMessageLength) {
+        if (messages.isEmpty() || listState.isScrollInProgress)     // listState.isScrollInProgress -> User is scrolling
+            return@LaunchedEffect
 
-    LaunchedEffect(lastMessageLength, status) {
-        // !listState.isScrollInProgress -> User is not scrolling
-        if (isReceiving && !listState.isScrollInProgress) {
-            withFrameNanos { }
-            val totalItems = listState.layoutInfo.totalItemsCount
-            if (totalItems > 0) {
-                listState.scrollToItem(totalItems - 1)
-            }
+        if (isReceiving) {
+            withFrameNanos { }      // waits for the new text to be laid out
+            listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
+        } else {
+            listState.animateScrollToItem(messages.size - 1)
         }
     }
 
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { TopBarBanner(stringResource(R.string.app_name) ,onNavigateBack ) } ,
+        topBar = { TopBarBanner(title ?: stringResource(R.string.app_name), onNavigateBack) } ,
         bottomBar = {
-            Column{
+            Column {
                 if (status is ChatStatus.Error) {
                     ChatErrorBanner(
                         message = stringResource(id = status.messageId, status.detailedMessage),
@@ -163,9 +155,10 @@ fun ActiveChatScreenContent(
                 ChatInputBar(
                     text = inputText,
                     onTextChanged = { inputText = it },
-                    sendEnabled = (status is ChatStatus.Idle) && (internetStatus is StatusInternet.StatusOn),
+                    sendEnabled = (status is ChatStatus.Idle) && (internetStatus is StatusInternet.StatusOn) && (editingId == null),
                     onSend = {
                         if (inputText.isNotBlank()) {
+                            selectedId = null
                             onSendMessage(inputText)
                             inputText = ""
                         }
@@ -177,7 +170,9 @@ fun ActiveChatScreenContent(
         }
     ) { innerPadding ->        // space left between top bar and bottom bar
         Box(
-            modifier = modifier
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
             if (messages.isEmpty()) {
                 EmptyChatPlaceholder(modifier = Modifier.align(Alignment.Center))
@@ -187,7 +182,6 @@ fun ActiveChatScreenContent(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)       // space between the message bubbles
@@ -204,10 +198,9 @@ fun ActiveChatScreenContent(
                                 editingId = null
                             }
                         )
-                    } else {
-                        val canAct = message.sender == Role.USER
-                                && status is ChatStatus.Idle
-                                && editingId == null
+                    }
+                    else if (message.sender == Role.USER) {
+                        val canAct = (status is ChatStatus.Idle) && (editingId == null) && (internetStatus is StatusInternet.StatusOn)
 
                         val actions = if (canAct) listOf(
                             MessageAction(Icons.Outlined.Edit, R.string.message_edit_button_desc) {
@@ -217,14 +210,21 @@ fun ActiveChatScreenContent(
                             }
                         ) else emptyList()
 
-                        ChatBubble(
+                        val onClick: (() -> Unit)? = if (canAct) {
+                            { selectedId = if (selectedId == message.id) null else message.id }
+                        } else null
+
+                        UserBubble(
                             message = message,
                             actions = actions,
                             actionsVisible = canAct && selectedId == message.id,
-                            isReceiving = isReceiving && message.id == messages.last().id,
-                            onClick = if (canAct) {
-                                { selectedId = if (selectedId == message.id) null else message.id }
-                            } else null
+                            onClick = onClick
+                        )
+                    }
+                    else {
+                        ModelBubble(
+                            message = message,
+                            isReceiving = isReceiving && message.id == messages.last().id
                         )
                     }
                 }
@@ -241,10 +241,6 @@ fun ActiveChatScreenContent(
                             )
                         }
                     }
-                }
-
-                item(key = "bottom_spacer") {
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
@@ -265,6 +261,7 @@ fun ActiveChatScreenPreview() {
         }
 
         ActiveChatScreenContent(
+            title = "Chat preview",
             messages = dummyMessages,
             status = ChatStatus.Idle,
             onSendMessage = { msg ->
@@ -292,6 +289,7 @@ fun ActiveChatScreenLoadingPreview() {
         }
 
         ActiveChatScreenContent(
+            title = "Chat loading preview",
             messages = dummyMessages,
             status = ChatStatus.Loading,
             onSendMessage = { },
@@ -316,6 +314,7 @@ fun ActiveChatScreenErrorPreview() {
         }
 
         ActiveChatScreenContent(
+            title = "Chat error preview",
             messages = dummyMessages,
             status = ChatStatus.Error(
                 messageId = R.string.active_chat_default_error_message,

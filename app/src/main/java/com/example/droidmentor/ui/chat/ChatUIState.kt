@@ -41,8 +41,10 @@ sealed class ChatStatus {
  * @property messages Ordered list of [ChatMessage] items currently displayed in the conversation.
  * @property status Current [ChatStatus] governing loading indicators, streaming animations, input
  * availability, and error banners.
+ * @property title The chat's title or null if it wasn't created yet.
  */
 data class ChatUIState(
     val messages: List<ChatMessage> = emptyList(),
-    val status: ChatStatus = ChatStatus.Idle
+    val status: ChatStatus = ChatStatus.Idle,
+    val title: String? = null
 )

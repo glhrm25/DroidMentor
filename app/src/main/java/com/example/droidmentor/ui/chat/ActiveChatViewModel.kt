@@ -77,7 +77,9 @@ class ActiveChatViewModel(
     init {
         Log.v(logTag, "init on ${hashCode()}")
         viewModelScope.launch {
-            _state.set { current -> current.copy(messages = getStoredMessages()) }
+            val messages = getStoredMessages()
+            val title = chatId?.let { conversationRepository.getConversationById(it)?.title }
+            _state.set { current -> current.copy(messages = messages, title = title) }
         }
     }
 
@@ -143,7 +145,10 @@ class ActiveChatViewModel(
     private suspend fun saveMessage(msg: MessageContent): ChatMessage {
         val id = chatId ?: conversationRepository
             .createConversation(msg.text)
-            .also { savedStateHandle[CHAT_ID_KEY] = it }
+            .also {
+                savedStateHandle[CHAT_ID_KEY] = it
+                _state.set{ current -> current.copy(title = msg.text) }
+            }
 
         return ChatMessage(
             id = conversationRepository.addMessage(id, msg.sender.toString(), msg.text),
@@ -216,25 +221,13 @@ class ActiveChatViewModel(
         if (_state.value.status !is ChatStatus.Error)       // Doesn't override previous errors
             _state.set { current ->
                 val (messageId, detailedMessage) = when (e) {
-                    is MissingApiKeyException -> {
+                    is MissingApiKeyException -> Pair(R.string.active_chat_missing_key_message, "No api key")
+                    is RequestTimeoutException -> Pair(R.string.active_chat_default_error_message, "A ligação excedeu o tempo limite. Tenta novamente.")
 
-                        Pair(R.string.active_chat_missing_key_message, "No api key")
-                    }
-                    is RequestTimeoutException -> {
-                        Pair(R.string.active_chat_default_error_message, "A ligação excedeu o tempo limite. Tenta novamente.")
-                    }
-
-                    else -> {
-                        Pair(R.string.active_chat_default_error_message, e.message ?: "Erro desconhecido.")
-                    }
+                    else -> Pair(R.string.active_chat_default_error_message, e.message ?: "Erro desconhecido.")
                 }
-                current.copy(
-                    status = ChatStatus.Error(
-                        messageId,
-                        detailedMessage
 
-                    )
-                )
+                current.copy(status = ChatStatus.Error(messageId, detailedMessage))
             }
     }
 

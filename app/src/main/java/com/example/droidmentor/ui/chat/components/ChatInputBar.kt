@@ -75,6 +75,7 @@ fun ChatInputBar(
 
         Spacer(modifier = Modifier.width(12.dp))
 
+        // Animation when button switches from Send <-> Stop
         AnimatedContent(targetState = stopEnabled) { generating ->
             if (generating) {
                 IconButton(
