@@ -11,6 +11,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.PersistenceException
+import com.example.droidmentor.data.repository.ConversationRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 class ChatHistoryViewModelTest {
 
@@ -55,7 +61,8 @@ class ChatHistoryViewModelTest {
         vm.deleteConversation(id)
 
         // Assert
-        val state = vm.uiState.first { !it.isLoading }
+        val state = vm.uiState.first { (it as? ChatHistoryUiState.Results)?.recentlyDeleted != null }
+                as ChatHistoryUiState.Results
         assertEquals(id, state.recentlyDeleted?.id)
         assertTrue(state.conversations.isEmpty())
     }
@@ -90,7 +97,7 @@ class ChatHistoryViewModelTest {
         vm.undoDelete()
 
         // Assert
-        assertNull(vm.uiState.value.recentlyDeleted)
+        assertNull((vm.uiState.value as ChatHistoryUiState.Results).recentlyDeleted)
         assertTrue(conversationIds().isEmpty())
     }
 
@@ -106,7 +113,8 @@ class ChatHistoryViewModelTest {
 
         // Assert
         assertEquals(1, conversationIds().size)
-        assertNull(vm.uiState.first { !it.isLoading }.recentlyDeleted)
+        assertNull((vm.uiState.first { it is ChatHistoryUiState.Results }
+                as ChatHistoryUiState.Results).recentlyDeleted)
     }
 
     @Test
@@ -140,5 +148,49 @@ class ChatHistoryViewModelTest {
         assertEquals(first, openedId)
         assertEquals(first, repository.getActiveConversation()?.id)
         assertFalse(repository.getConversationById(second)!!.isActive)
+    }
+
+    @Test
+    fun `a database error while loading moves the screen to Error`() = runTest {
+        // Arrange
+        val failingRepository = FailingConversationRepository()
+
+        // Act
+        val vm = ChatHistoryViewModel(failingRepository)
+
+        // Assert
+        assertTrue(vm.uiState.value is ChatHistoryUiState.Error)
+    }
+
+    @Test
+    fun `onRetry after an error loads the conversations again`() = runTest {
+        // Arrange
+        val failingRepository = FailingConversationRepository()
+        val id = failingRepository.createConversation("Saved")
+        val vm = ChatHistoryViewModel(failingRepository)
+        failingRepository.failing = false
+
+        // Act
+        vm.onRetry()
+
+        // Assert
+        val state = vm.uiState.value as ChatHistoryUiState.Results
+        assertEquals(listOf(id), state.conversations.map { it.id })
+    }
+}
+
+/**
+ * Repository whose list of conversations fails while [failing] is true, simulating a database
+ * error. Every other operation is delegated to an in-memory [FakeConversationRepository].
+ */
+private class FailingConversationRepository(
+    private val delegate: FakeConversationRepository = FakeConversationRepository()
+) : ConversationRepository by delegate {
+
+    var failing = true
+
+    override val allConversations: Flow<List<ConversationEntity>> = flow {
+        if (failing) throw PersistenceException("database unavailable")
+        emitAll(delegate.allConversations)
     }
 }

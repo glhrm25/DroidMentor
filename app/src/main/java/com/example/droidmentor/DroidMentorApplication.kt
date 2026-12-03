@@ -36,11 +36,7 @@ class DroidMentorApplication : Application(), DependenciesContainer {
     }
 
     override val conversationRepository: ConversationRepository by lazy {
-        val database = AppDatabase.getInstance(applicationContext)
-        RoomConversationRepository(
-            conversationDao = database.conversationDao(),
-            messageDao = database.messageDao()
-        )
+        RoomConversationRepository(database = AppDatabase.getInstance(applicationContext))
     }
 
     override val networkMonitor: NetworkMonitor by lazy {

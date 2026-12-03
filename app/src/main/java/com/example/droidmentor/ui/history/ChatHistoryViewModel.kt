@@ -6,26 +6,42 @@ import androidx.lifecycle.viewModelScope
 import com.example.droidmentor.data.local.entity.ConversationEntity
 import com.example.droidmentor.data.model.ConversationSnapshot
 import com.example.droidmentor.data.repository.ConversationRepository
+import com.example.droidmentor.data.model.PersistenceException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 /**
- * UI state for the Chat History screen.
- *
- * @property conversations List of saved conversations from the database.
- * @property isLoading Indicates whether conversations are currently being loaded.
- * @property recentlyDeleted The last removed conversation while its removal can still be undone,
- * or `null` when there is nothing to undo.
+ * The possible states of the Chat History screen.
+ * See the state machine: Loading -> Results | Error, Error -(retry)-> Loading.
  */
-data class ChatHistoryUiState(
-    val conversations: List<ConversationEntity> = emptyList(),
-    val isLoading: Boolean = false,
-    val recentlyDeleted: ConversationEntity? = null
-)
+sealed class ChatHistoryUiState {
+
+    /** The saved conversations are being loaded. */
+    data object Loading : ChatHistoryUiState()
+
+    /**
+     * The saved conversations are available (the list may be empty).
+     *
+     * @property conversations The saved conversations, most recently updated first.
+     * @property recentlyDeleted The last removed conversation while its removal can still be
+     * undone, or `null` when there is nothing to undo.
+     */
+    data class Results(
+        val conversations: List<ConversationEntity>,
+        val recentlyDeleted: ConversationEntity? = null
+    ) : ChatHistoryUiState()
+
+    /**
+     * The saved conversations could not be loaded. The user may retry.
+     *
+     * @property error The error that occurred.
+     */
+    data class Error(val error: PersistenceException) : ChatHistoryUiState()
+}
 
 /**
  * ViewModel responsible for managing conversational history state and actions.
@@ -42,21 +58,55 @@ class ChatHistoryViewModel(
      */
     private val lastDeleted = MutableStateFlow<ConversationSnapshot?>(null)
 
+    private val _uiState = MutableStateFlow<ChatHistoryUiState>(ChatHistoryUiState.Loading)
+
     /**
-     * UI state stream observing saved conversations from the database.
+     * The state of the screen.
      */
-    val uiState: StateFlow<ChatHistoryUiState> =
-        combine(repository.allConversations, lastDeleted) { list, deleted ->
-            ChatHistoryUiState(
-                conversations = list,
-                isLoading = false,
-                recentlyDeleted = deleted?.conversation
-            )
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = ChatHistoryUiState(isLoading = true)
-        )
+    val uiState: StateFlow<ChatHistoryUiState> = _uiState.asStateFlow()
+
+    /**
+     * The ongoing observation of the saved conversations, if any. It ends when an error occurs.
+     */
+    private var observationJob: Job? = null
+
+    init {
+        startObserving()
+    }
+
+    /**
+     * Implementation of the state transition that results from the user retrying after an error.
+     * The screen moves to [ChatHistoryUiState.Loading] and the conversations are observed again.
+     * If the current state is not [ChatHistoryUiState.Error], no action is taken.
+     */
+    fun onRetry() {
+        if (_uiState.value is ChatHistoryUiState.Error)
+            startObserving()
+    }
+
+    /**
+     * Starts observing the saved conversations (and the undo opportunity), cancelling the ongoing
+     * observation, if any. The screen moves to [ChatHistoryUiState.Loading] and then to
+     * [ChatHistoryUiState.Results] each time the data changes, or to [ChatHistoryUiState.Error]
+     * if it cannot be read (which ends the observation).
+     */
+    private fun startObserving() {
+        observationJob?.cancel()
+        _uiState.value = ChatHistoryUiState.Loading
+
+        observationJob = viewModelScope.launch {
+            try {
+                combine(repository.allConversations, lastDeleted) { list, deleted ->
+                    ChatHistoryUiState.Results(
+                        conversations = list,
+                        recentlyDeleted = deleted?.conversation
+                    )
+                }.collect { _uiState.value = it }
+            } catch (e: PersistenceException) {
+                _uiState.value = ChatHistoryUiState.Error(e)
+            }
+        }
+    }
 
     /**
      * Deletes a conversation and its messages from the database.

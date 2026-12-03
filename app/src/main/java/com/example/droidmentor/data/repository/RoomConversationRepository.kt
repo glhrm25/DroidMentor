@@ -6,20 +6,35 @@ import com.example.droidmentor.data.local.entity.ConversationEntity
 import com.example.droidmentor.data.local.entity.MessageEntity
 import com.example.droidmentor.data.model.ConversationSnapshot
 import kotlinx.coroutines.flow.Flow
+import android.database.sqlite.SQLiteException
+import com.example.droidmentor.data.model.PersistenceException
+import kotlinx.coroutines.flow.catch
+import androidx.room.withTransaction
+import com.example.droidmentor.data.local.AppDatabase
 
 /**
  * [ConversationRepository] implementation backed by the Room database.
  *
- * @property conversationDao DAO for conversation operations.
- * @property messageDao DAO for message operations.
+ * The operations that write more than once (e.g. deactivating the current conversation and
+ * activating another) run in a transaction, so that they either complete as a whole or have
+ * no effect, and concurrent operations cannot interleave with them.
+ *
+ * @param database The database, used to obtain the DAOs and to run transactions.
  */
 class RoomConversationRepository(
-    private val conversationDao: ConversationDao,
-    private val messageDao: MessageDao
+    private val database: AppDatabase
 ) : ConversationRepository {
+
+    private val conversationDao: ConversationDao = database.conversationDao()
+    private val messageDao: MessageDao = database.messageDao()
 
     override val allConversations: Flow<List<ConversationEntity>> =
         conversationDao.getAllConversations()
+            .catch { error ->
+                throw if (error is SQLiteException)
+                    PersistenceException("Failed to read the conversations", error)
+                else error
+            }
 
     override suspend fun getConversationById(id: Long): ConversationEntity? {
         return conversationDao.getConversationById(id)
@@ -29,33 +44,38 @@ class RoomConversationRepository(
         return conversationDao.getActiveConversation()
     }
 
-    override suspend fun createConversation(title: String): Long {
-        conversationDao.clearActiveConversation()
-        val now = System.currentTimeMillis()
-        val conversation = ConversationEntity(
-            title = title,
-            createdAt = now,
-            updatedAt = now,
-            isActive = true
-        )
-        return conversationDao.insertConversation(conversation)
-    }
+    override suspend fun createConversation(title: String): Long =
+        database.withTransaction {
+            conversationDao.clearActiveConversation()
+            val now = System.currentTimeMillis()
+            val conversation = ConversationEntity(
+                title = title,
+                createdAt = now,
+                updatedAt = now,
+                isActive = true
+            )
+            conversationDao.insertConversation(conversation)
+        }
 
     override suspend fun updateConversation(conversation: ConversationEntity) {
         conversationDao.updateConversation(conversation)
     }
 
-    override suspend fun deleteConversation(id: Long): ConversationSnapshot? {
-        val conversation = conversationDao.getConversationById(id) ?: return null
-        val messages = messageDao.getMessagesForConversationSync(id)
-        conversationDao.deleteConversationById(id)
-        return ConversationSnapshot(conversation, messages)
-    }
+    override suspend fun deleteConversation(id: Long): ConversationSnapshot? =
+        database.withTransaction {
+            val conversation = conversationDao.getConversationById(id)
+                ?: return@withTransaction null
+            val messages = messageDao.getMessagesForConversationSync(id)
+            conversationDao.deleteConversationById(id)
+            ConversationSnapshot(conversation, messages)
+        }
 
     override suspend fun restoreConversation(snapshot: ConversationSnapshot) {
-        conversationDao.insertConversation(snapshot.conversation.copy(isActive = false))
-        if (snapshot.messages.isNotEmpty()) {
-            messageDao.insertMessages(snapshot.messages)
+        database.withTransaction {
+            conversationDao.insertConversation(snapshot.conversation.copy(isActive = false))
+            if (snapshot.messages.isNotEmpty()) {
+                messageDao.insertMessages(snapshot.messages)
+            }
         }
     }
 
@@ -64,8 +84,10 @@ class RoomConversationRepository(
     }
 
     override suspend fun setActiveConversation(id: Long) {
-        conversationDao.clearActiveConversation()
-        conversationDao.setActiveConversation(id)
+        database.withTransaction {
+            conversationDao.clearActiveConversation()
+            conversationDao.setActiveConversation(id)
+        }
     }
 
     override suspend fun clearActiveConversation() {

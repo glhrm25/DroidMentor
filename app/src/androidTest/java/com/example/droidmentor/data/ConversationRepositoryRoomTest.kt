@@ -32,7 +32,7 @@ class ConversationRepositoryRoomTest {
             ApplicationProvider.getApplicationContext(),
             AppDatabase::class.java
         ).allowMainThreadQueries().build()
-        repository = RoomConversationRepository(database.conversationDao(), database.messageDao())
+        repository = RoomConversationRepository(database)
     }
 
     @After
