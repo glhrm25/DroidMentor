@@ -115,11 +115,7 @@ class GeminiApiService(
             throw when(e) {
                 is ChatException, is CancellationException -> e
                 is SSEClientException -> {
-                    // 1. Apanhar o Código HTTP
-                    val statusCode = e.response?.status?.value
-
-                    // 2. Traduzir o número para uma Exception do vosso projeto
-                    when (statusCode) {
+                    when (val statusCode = e.response?.status?.value) {
                         429 -> RateLimitExceededException("Demasiados pedidos!")
                         in 500..599 -> UnexpectedChatException("Erro no servidor da Google ($statusCode).")
 
