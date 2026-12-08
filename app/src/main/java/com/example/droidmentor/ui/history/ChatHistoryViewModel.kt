@@ -3,6 +3,8 @@ package com.example.droidmentor.ui.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.droidmentor.data.local.entity.ConversationEntity
 import com.example.droidmentor.data.model.ConversationSnapshot
 import com.example.droidmentor.data.repository.ConversationRepository
@@ -175,13 +177,18 @@ class ChatHistoryViewModel(
         }
     }
 
-    @Suppress("UNCHECKED_CAST")
-    class Factory(private val repository: ConversationRepository) : ViewModelProvider.Factory {
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            if (modelClass.isAssignableFrom(ChatHistoryViewModel::class.java)) {
-                return ChatHistoryViewModel(repository) as T
+    companion object {
+        /**
+         * Creates a [ViewModelProvider.Factory] for instantiating [ChatHistoryViewModel].
+         *
+         * @param conversationRepository Repository for the saved conversations.
+         */
+        fun factory(
+            conversationRepository: ConversationRepository
+        ): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer {ChatHistoryViewModel(conversationRepository) }
             }
-            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
-        }
     }
+
 }

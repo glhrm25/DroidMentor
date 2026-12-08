@@ -61,7 +61,7 @@ class ChatHistoryActivity : ComponentActivity() {
     }
 
     private val viewModel: ChatHistoryViewModel by viewModels {
-        ChatHistoryViewModel.Factory(dependencies.conversationRepository)
+        ChatHistoryViewModel.factory(dependencies.conversationRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

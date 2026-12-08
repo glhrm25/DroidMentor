@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val viewModel: TitleViewModel by viewModels {
-        TitleViewModel.Factory(dependencies.conversationRepository)
+        TitleViewModel.factory(dependencies.conversationRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
