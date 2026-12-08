@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.example.droidmentor.R
 import com.example.droidmentor.data.local.entity.ConversationEntity
 import com.example.droidmentor.ui.theme.DroidMentorTheme
+import com.example.droidmentor.data.model.PersistenceException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -53,9 +56,7 @@ fun ChatHistoryScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     ChatHistoryContent(
-        conversations = uiState.conversations,
-        isLoading = uiState.isLoading,
-        recentlyDeleted = uiState.recentlyDeleted,
+        state = uiState,
         onNavigateBack = onNavigateBack,
         onSelectConversation = onSelectConversation,
         onNewConversation = onNewConversation,
@@ -63,6 +64,7 @@ fun ChatHistoryScreen(
         onUndoDelete = { viewModel.undoDelete() },
         onDismissUndo = { viewModel.dismissUndo() },
         onDeleteAllConversations = { viewModel.deleteAllConversations() },
+        onRetry = { viewModel.onRetry() },
         modifier = modifier
     )
 }
@@ -70,9 +72,7 @@ fun ChatHistoryScreen(
 /**
  * Stateless composable displaying the list of saved conversations or an empty state.
  *
- * @param conversations List of conversation entities to display.
- * @param isLoading Whether data is currently loading.
- * @param recentlyDeleted Conversation whose removal can still be undone, or `null`.
+ * @param state The state of the screen to display.
  * @param onNavigateBack Callback invoked when tapping the back button.
  * @param onSelectConversation Callback invoked when tapping a conversation item.
  * @param onNewConversation Callback invoked when tapping the new conversation action.
@@ -82,22 +82,25 @@ fun ChatHistoryScreen(
  * @param onUndoDelete Callback invoked when the user chooses to undo the last removal.
  * @param onDismissUndo Callback invoked when the undo opportunity expires.
  * @param onDeleteAllConversations Callback invoked when confirming the removal of all conversations.
+ * @param onRetry Callback invoked when the user retries after an error.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatHistoryContent(
-    conversations: List<ConversationEntity>,
-    isLoading: Boolean,
+    state: ChatHistoryUiState,
     onNavigateBack: () -> Unit,
     onSelectConversation: (Long) -> Unit,
     onNewConversation: () -> Unit,
     onDeleteConversation: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    recentlyDeleted: ConversationEntity? = null,
     onUndoDelete: () -> Unit = {},
     onDismissUndo: () -> Unit = {},
-    onDeleteAllConversations: () -> Unit = {}
+    onDeleteAllConversations: () -> Unit = {},
+    onRetry: () -> Unit = {}
 ) {
+    val conversations = (state as? ChatHistoryUiState.Results)?.conversations.orEmpty()
+    val recentlyDeleted = (state as? ChatHistoryUiState.Results)?.recentlyDeleted
+
     var conversationToDelete by remember { mutableStateOf<ConversationEntity?>(null) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -222,38 +225,45 @@ fun ChatHistoryContent(
                 .padding(innerPadding)
                 .fillMaxSize()
         ) {
-            when {
-                isLoading -> {
+            when (state) {
+                ChatHistoryUiState.Loading -> {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                conversations.isEmpty() -> {
-                    EmptyHistoryView(
-                        onStartChat = onNewConversation,
+                is ChatHistoryUiState.Error -> {
+                    ErrorHistoryView(
+                        onRetry = onRetry,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(
-                            items = conversations,
-                            key = { it.id }
-                        ) { conversation ->
-                            SwipeToDeleteItem(
-                                onDelete = { onDeleteConversation(conversation.id) },
-                                modifier = Modifier.animateItem()
-                            ) {
-                                ConversationItemCard(
-                                    conversation = conversation,
-                                    onClick = { onSelectConversation(conversation.id) },
-                                    onDeleteClick = { conversationToDelete = conversation }
-                                )
+                is ChatHistoryUiState.Results -> {
+                    if (state.conversations.isEmpty()) {
+                        EmptyHistoryView(
+                            onStartChat = onNewConversation,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(
+                                items = state.conversations,
+                                key = { it.id }
+                            ) { conversation ->
+                                SwipeToDeleteItem(
+                                    onDelete = { onDeleteConversation(conversation.id) },
+                                    modifier = Modifier.animateItem()
+                                ) {
+                                    ConversationItemCard(
+                                        conversation = conversation,
+                                        onClick = { onSelectConversation(conversation.id) },
+                                        onDeleteClick = { conversationToDelete = conversation }
+                                    )
+                                }
                             }
                         }
                     }
@@ -452,13 +462,73 @@ fun EmptyHistoryView(
     }
 }
 
+/**
+ * Visual error state shown when the saved conversations cannot be loaded.
+ *
+ * @param onRetry Callback invoked when the user taps the retry button.
+ */
+@Composable
+fun ErrorHistoryView(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .padding(32.dp)
+            .fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(80.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.errorContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                modifier = Modifier.size(44.dp),
+                tint = MaterialTheme.colorScheme.onErrorContainer
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = stringResource(R.string.chat_history_error_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(R.string.chat_history_error_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Button(onClick = onRetry) {
+            Icon(imageVector = Icons.Default.Refresh, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.chat_history_retry_button))
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 fun ChatHistoryScreenEmptyPreview() {
     DroidMentorTheme {
         ChatHistoryContent(
-            conversations = emptyList(),
-            isLoading = false,
+            state = ChatHistoryUiState.Results(conversations = emptyList()),
             onNavigateBack = {},
             onSelectConversation = {},
             onNewConversation = {},
@@ -493,8 +563,21 @@ fun ChatHistoryScreenPopulatedPreview() {
         )
 
         ChatHistoryContent(
-            conversations = sampleConversations,
-            isLoading = false,
+            state = ChatHistoryUiState.Results(conversations = sampleConversations),
+            onNavigateBack = {},
+            onSelectConversation = {},
+            onNewConversation = {},
+            onDeleteConversation = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ChatHistoryScreenErrorPreview() {
+    DroidMentorTheme {
+        ChatHistoryContent(
+            state = ChatHistoryUiState.Error(PersistenceException("Preview")),
             onNavigateBack = {},
             onSelectConversation = {},
             onNewConversation = {},

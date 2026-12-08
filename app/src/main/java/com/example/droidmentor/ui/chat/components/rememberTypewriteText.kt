@@ -10,29 +10,20 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Progressively reveals [fullText] character by character to create a smooth typewriter animation
- * while a message is streaming.
- *
- * When [enabled] is `false` (such as for historical messages loaded from storage or after streaming
- * finishes), the full text is returned immediately without animation. When [enabled] is `true`,
- * advances the visible character count approximately once per frame (16 ms), dynamically scaling the
- * step size between 1 and 12 characters based on how far behind the animation is so it catches up
- * smoothly during fast streams.
+ * Progressively reveals [fullText] to create a smooth typewriter animation while a message is
+ * streaming. Advances the visible character count approximately once per frame (16 ms),
+ * dynamically scaling the step between 1 and 12 characters based on how far behind the animation
+ * is, so it catches up smoothly during fast streams. It only makes sense for a message that is
+ * being received: callers show finished messages directly, without this animation.
  *
  * @param fullText The complete text accumulated so far for the message.
- * @param enabled Whether the progressive reveal animation should run.
- * @return The substring of [fullText] currently visible on screen.
+ * @return The prefix of [fullText] currently visible on screen.
  */
 @Composable
-fun rememberTypewriterText(fullText: String, enabled: Boolean): String {
-    // Starts at the full length if not animating (e.g. old messages loaded from history)
-    var shownLength by remember { mutableIntStateOf(if (enabled) 0 else fullText.length) }
+fun rememberTypewriterText(fullText: String): String {
+    var shownLength by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(fullText, enabled) {
-        if (!enabled) {
-            shownLength = fullText.length
-            return@LaunchedEffect
-        }
+    LaunchedEffect(fullText) {
         while (shownLength < fullText.length) {
             val behind = fullText.length - shownLength
             val step = (behind / 8).coerceIn(1, 12)
