@@ -31,6 +31,7 @@ import com.example.droidmentor.R
 import com.example.droidmentor.data.local.entity.ConversationEntity
 import com.example.droidmentor.ui.theme.DroidMentorTheme
 import com.example.droidmentor.data.model.PersistenceException
+import com.example.droidmentor.ui.chat.components.ChatErrorBanner
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,12 +66,15 @@ fun ChatHistoryScreen(
         onDismissUndo = { viewModel.dismissUndo() },
         onDeleteAllConversations = { viewModel.deleteAllConversations() },
         onRetry = { viewModel.onRetry() },
+        onRetryOperation = { viewModel.retryLastOperation() },
+        onDismissError = { viewModel.dismissError() },
         modifier = modifier
     )
 }
 
 /**
- * Stateless composable displaying the list of saved conversations or an empty state.
+ * Stateless composable displaying the list of saved conversations, an empty state, a loading
+ * indicator or an error, according to [state].
  *
  * @param state The state of the screen to display.
  * @param onNavigateBack Callback invoked when tapping the back button.
@@ -83,6 +87,8 @@ fun ChatHistoryScreen(
  * @param onDismissUndo Callback invoked when the undo opportunity expires.
  * @param onDeleteAllConversations Callback invoked when confirming the removal of all conversations.
  * @param onRetry Callback invoked when the user retries after an error.
+ * @param onRetryOperation Callback invoked to retry the operation that failed.
+ * @param onDismissError Callback invoked when the user dismisses the operation error.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,10 +102,13 @@ fun ChatHistoryContent(
     onUndoDelete: () -> Unit = {},
     onDismissUndo: () -> Unit = {},
     onDeleteAllConversations: () -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onRetryOperation: () -> Unit = {},
+    onDismissError: () -> Unit = {}
 ) {
     val conversations = (state as? ChatHistoryUiState.Results)?.conversations.orEmpty()
     val recentlyDeleted = (state as? ChatHistoryUiState.Results)?.recentlyDeleted
+    val operationError = (state as? ChatHistoryUiState.Results)?.operationError
 
     var conversationToDelete by remember { mutableStateOf<ConversationEntity?>(null) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
@@ -216,6 +225,15 @@ fun ChatHistoryContent(
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(R.string.new_chat_button_desc)
+                )
+            }
+        },
+        bottomBar = {
+            if (operationError != null) {
+                ChatErrorBanner(
+                    message = stringResource(id = operationError.messageId, operationError.detailedMessage),
+                    onRetry = onRetryOperation,
+                    onDismiss = onDismissError
                 )
             }
         }
@@ -578,6 +596,26 @@ fun ChatHistoryScreenErrorPreview() {
     DroidMentorTheme {
         ChatHistoryContent(
             state = ChatHistoryUiState.Error(PersistenceException("Preview")),
+            onNavigateBack = {},
+            onSelectConversation = {},
+            onNewConversation = {},
+            onDeleteConversation = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ChatHistoryScreenOperationErrorPreview() {
+    DroidMentorTheme {
+        ChatHistoryContent(
+            state = ChatHistoryUiState.Results(
+                conversations = listOf(ConversationEntity(id = 1, title = "Room migrations")),
+                operationError = OperationError(
+                    R.string.chat_history_operation_error_message,
+                    "Failed to delete the conversation"
+                )
+            ),
             onNavigateBack = {},
             onSelectConversation = {},
             onNewConversation = {},

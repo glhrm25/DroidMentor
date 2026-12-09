@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.droidmentor.data.repository.ConversationRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,7 +62,13 @@ class TitleViewModel(
             return
         }
         viewModelScope.launch {
-            val active = repository.getActiveConversation()
+            val active = try {
+                repository.getActiveConversation()
+            } catch (e: Exception) {
+                if (e is CancellationException)
+                    throw e
+                null
+            }
             _startupState.value =
                 if (active != null) StartupState.ResumeConversation(active.id)
                 else StartupState.ShowTitle
