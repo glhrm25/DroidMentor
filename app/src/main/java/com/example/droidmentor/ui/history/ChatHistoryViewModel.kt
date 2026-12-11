@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.droidmentor.R
-import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.Conversation
 import com.example.droidmentor.data.model.ConversationSnapshot
 import com.example.droidmentor.data.repository.ConversationRepository
 import com.example.droidmentor.data.model.PersistenceException
@@ -49,8 +49,8 @@ sealed class ChatHistoryUiState {
      * @property operationError The last operation that failed, or `null` if there is none to show.
      */
     data class Results(
-        val conversations: List<ConversationEntity>,
-        val recentlyDeleted: ConversationEntity? = null,
+        val conversations: List<Conversation>,
+        val recentlyDeleted: Conversation? = null,
         val operationError: OperationError? = null
     ) : ChatHistoryUiState()
 

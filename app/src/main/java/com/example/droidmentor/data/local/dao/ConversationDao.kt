@@ -1,7 +1,6 @@
 package com.example.droidmentor.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -44,12 +43,6 @@ interface ConversationDao {
      */
     @Update
     suspend fun updateConversation(conversation: ConversationEntity): Int
-
-    /**
-     * Deletes a conversation from the database. Cascading delete removes associated messages.
-     */
-    @Delete
-    suspend fun deleteConversation(conversation: ConversationEntity): Int
 
     /**
      * Deletes a conversation by its ID.

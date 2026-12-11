@@ -1,7 +1,7 @@
 package com.example.droidmentor.ui.title
 
 import com.example.droidmentor.MainDispatcherRule
-import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.Conversation
 import com.example.droidmentor.data.model.PersistenceException
 import com.example.droidmentor.data.repository.ConversationRepository
 import com.example.droidmentor.data.repository.FakeConversationRepository
@@ -105,6 +105,6 @@ class TitleViewModelTest {
 private class FailingStartupRepository(
     private val delegate: FakeConversationRepository = FakeConversationRepository()
 ) : ConversationRepository by delegate {
-    override suspend fun getActiveConversation(): ConversationEntity? =
+    override suspend fun getActiveConversation(): Conversation? =
         throw PersistenceException("database unavailable")
 }

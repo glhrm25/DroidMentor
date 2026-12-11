@@ -4,11 +4,15 @@ import com.example.droidmentor.data.local.dao.ConversationDao
 import com.example.droidmentor.data.local.dao.MessageDao
 import com.example.droidmentor.data.local.entity.ConversationEntity
 import com.example.droidmentor.data.local.entity.MessageEntity
+import com.example.droidmentor.data.local.entity.toDomain
+import com.example.droidmentor.data.local.entity.toEntity
+import com.example.droidmentor.data.model.Conversation
 import com.example.droidmentor.data.model.ConversationSnapshot
 import kotlinx.coroutines.flow.Flow
 import android.database.sqlite.SQLiteException
 import com.example.droidmentor.data.model.PersistenceException
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import androidx.room.withTransaction
 import com.example.droidmentor.data.local.AppDatabase
 
@@ -40,15 +44,17 @@ class RoomConversationRepository(
         }
     }
 
-    override val allConversations: Flow<List<ConversationEntity>> =
+    override val allConversations: Flow<List<Conversation>> =
         conversationDao.getAllConversations()
+            .map { list -> list.map { it.toDomain() } }
             .translatingErrors("Failed to read the conversations")
-    override suspend fun getConversationById(id: Long): ConversationEntity? {
-        return execute{conversationDao.getConversationById(id)}
+
+    override suspend fun getConversationById(id: Long): Conversation? {
+        return execute{conversationDao.getConversationById(id)?.toDomain()}
     }
 
-    override suspend fun getActiveConversation(): ConversationEntity? {
-        return execute{conversationDao.getActiveConversation()}
+    override suspend fun getActiveConversation(): Conversation? {
+        return execute{conversationDao.getActiveConversation()?.toDomain()}
     }
 
     override suspend fun createConversation(title: String): Long =
@@ -66,10 +72,6 @@ class RoomConversationRepository(
             }
         }
 
-    override suspend fun updateConversation(conversation: ConversationEntity) {
-        execute{conversationDao.updateConversation(conversation)}
-    }
-
     override suspend fun deleteConversation(id: Long): ConversationSnapshot? =
         execute{
             database.withTransaction {
@@ -77,14 +79,14 @@ class RoomConversationRepository(
                     ?: return@withTransaction null
                 val messages = messageDao.getMessagesForConversationSync(id)
                 conversationDao.deleteConversationById(id)
-                ConversationSnapshot(conversation, messages)
+                ConversationSnapshot(conversation.toDomain(), messages)
             }
         }
 
     override suspend fun restoreConversation(snapshot: ConversationSnapshot) {
         execute{
             database.withTransaction {
-                conversationDao.insertConversation(snapshot.conversation.copy(isActive = false))
+                conversationDao.insertConversation(snapshot.conversation.copy(isActive = false).toEntity())
                 if (snapshot.messages.isNotEmpty()) {
                     messageDao.insertMessages(snapshot.messages)
                 }
@@ -124,7 +126,7 @@ class RoomConversationRepository(
                 timestamp = now
             )
             val messageId = messageDao.insertMessage(message)
-            getConversationById(conversationId)?.let { conv ->
+            conversationDao.getConversationById(conversationId)?.let { conv ->
                 conversationDao.updateConversation(conv.copy(updatedAt = now))
             }
             messageId
@@ -135,7 +137,7 @@ class RoomConversationRepository(
         execute{
             val message = messageDao.getMessageById(messageId) ?: return@execute false
             messageDao.updateMessage(message.copy(text = text))
-            getConversationById(message.conversationId)?.let { conv ->
+            conversationDao.getConversationById(message.conversationId)?.let { conv ->
                 conversationDao.updateConversation(conv.copy(updatedAt = System.currentTimeMillis()))
             }
             true
