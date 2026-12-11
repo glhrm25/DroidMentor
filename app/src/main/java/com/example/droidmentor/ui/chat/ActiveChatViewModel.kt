@@ -77,9 +77,11 @@ class ActiveChatViewModel(
     init {
         Log.v(logTag, "init on ${hashCode()}")
         viewModelScope.launch {
-            val messages = getStoredMessages()
-            val title = chatId?.let { conversationRepository.getConversationById(it)?.title }
-            _state.set { current -> current.copy(messages = messages, title = title) }
+            execOp{
+                val messages = getStoredMessages()
+                val title = chatId?.let { conversationRepository.getConversationById(it)?.title }
+                _state.set { current -> current.copy(messages = messages, title = title) }
+            }
         }
     }
 
@@ -256,7 +258,7 @@ class ActiveChatViewModel(
      */
     fun leaveChat(onLeft: () -> Unit) {
         viewModelScope.launch {
-            conversationRepository.clearActiveConversation()
+            execOp { conversationRepository.clearActiveConversation() }
             onLeft()
         }
     }
@@ -322,7 +324,6 @@ class ActiveChatViewModel(
         launchWork {
             execOp {
                 conversationRepository.deleteMessagesFrom(oldMessage.id)
-
                 val index = _state.value.messages.indexOfFirst { it.id == oldMessage.id }
                 _state.set{ current -> current.copy(messages = _state.value.messages.take(index)) }
 
