@@ -4,6 +4,8 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.example.droidmentor.data.model.chat.ChatMessage
+import com.example.droidmentor.data.model.chat.Role
 
 /**
  * Room entity representing an individual chat message in a conversation.
@@ -37,4 +39,14 @@ data class MessageEntity(
     val text: String,
     val timestamp: Long = System.currentTimeMillis(),
     val imageUri: String? = null
+)
+
+
+/**
+ * Converts this Room row into the domain [ChatMessage] used by the rest of the application.
+ */
+fun MessageEntity.toChatMessage(): ChatMessage = ChatMessage(
+    text = text,
+    sender = Role.valueOf(role),
+    id = id
 )

@@ -4,6 +4,8 @@ import com.example.droidmentor.data.local.dao.ConversationDao
 import com.example.droidmentor.data.local.dao.MessageDao
 import com.example.droidmentor.data.local.entity.ConversationEntity
 import com.example.droidmentor.data.local.entity.MessageEntity
+import com.example.droidmentor.data.local.entity.toChatMessage
+import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.local.entity.toDomain
 import com.example.droidmentor.data.local.entity.toEntity
 import com.example.droidmentor.data.model.Conversation
@@ -111,8 +113,9 @@ class RoomConversationRepository(
         execute{conversationDao.clearActiveConversation()}
     }
 
-    override fun getMessages(conversationId: Long): Flow<List<MessageEntity>> =
+    override fun getMessages(conversationId: Long): Flow<List<ChatMessage>> =
         messageDao.getMessagesForConversation(conversationId)
+            .map { list -> list.map { it.toChatMessage() } }
             .translatingErrors("Failed to read the messages")
 
     override suspend fun addMessage(conversationId: Long, role: String, text: String): Long =
