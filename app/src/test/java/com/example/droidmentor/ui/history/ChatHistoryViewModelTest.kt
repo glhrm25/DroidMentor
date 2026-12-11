@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.ConversationSnapshot
 import com.example.droidmentor.data.model.PersistenceException
 import com.example.droidmentor.data.repository.ConversationRepository
 import kotlinx.coroutines.flow.Flow
@@ -177,11 +178,67 @@ class ChatHistoryViewModelTest {
         val state = vm.uiState.value as ChatHistoryUiState.Results
         assertEquals(listOf(id), state.conversations.map { it.id })
     }
+
+    @Test
+    fun `a database error while deleting is shown and the conversation is kept`() = runTest {
+        // Arrange
+        val failingRepository = FailingConversationRepository()
+        failingRepository.failing = false
+        val id = failingRepository.createConversation("Kept")
+        val vm = ChatHistoryViewModel(failingRepository)
+        failingRepository.failingWrites = true
+
+        // Act
+        vm.deleteConversation(id)
+
+        // Assert
+        val state = vm.uiState.value as ChatHistoryUiState.Results
+        assertTrue(state.operationError != null)
+        assertEquals(listOf(id), state.conversations.map { it.id })
+    }
+
+    @Test
+    fun `retryLastOperation repeats the failed removal`() = runTest {
+        // Arrange
+        val failingRepository = FailingConversationRepository()
+        failingRepository.failing = false
+        val id = failingRepository.createConversation("Removed")
+        val vm = ChatHistoryViewModel(failingRepository)
+        failingRepository.failingWrites = true
+        vm.deleteConversation(id)
+        failingRepository.failingWrites = false
+
+        // Act
+        vm.retryLastOperation()
+
+        // Assert
+        val state = vm.uiState.value as ChatHistoryUiState.Results
+        assertNull(state.operationError)
+        assertTrue(state.conversations.isEmpty())
+    }
+
+    @Test
+    fun `dismissError clears the operation error`() = runTest {
+        // Arrange
+        val failingRepository = FailingConversationRepository()
+        failingRepository.failing = false
+        val id = failingRepository.createConversation("Kept")
+        val vm = ChatHistoryViewModel(failingRepository)
+        failingRepository.failingWrites = true
+        vm.deleteConversation(id)
+
+        // Act
+        vm.dismissError()
+
+        // Assert
+        assertNull((vm.uiState.value as ChatHistoryUiState.Results).operationError)
+    }
 }
 
 /**
- * Repository whose list of conversations fails while [failing] is true, simulating a database
- * error. Every other operation is delegated to an in-memory [FakeConversationRepository].
+ * Repository whose list of conversations fails while [failing] is true, and whose removals fail
+ * while [failingWrites] is true, simulating database errors. Every other operation is delegated
+ * to an in-memory [FakeConversationRepository].
  */
 private class FailingConversationRepository(
     private val delegate: FakeConversationRepository = FakeConversationRepository()
@@ -189,8 +246,15 @@ private class FailingConversationRepository(
 
     var failing = true
 
+    var failingWrites = false
+
     override val allConversations: Flow<List<ConversationEntity>> = flow {
         if (failing) throw PersistenceException("database unavailable")
         emitAll(delegate.allConversations)
+    }
+
+    override suspend fun deleteConversation(id: Long): ConversationSnapshot? {
+        if (failingWrites) throw PersistenceException("database unavailable")
+        return delegate.deleteConversation(id)
     }
 }

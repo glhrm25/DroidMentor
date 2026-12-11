@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.droidmentor.data.repository.ConversationRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 
 /**
  * States of the app's startup flow, decided by the Title screen.
@@ -59,7 +62,13 @@ class TitleViewModel(
             return
         }
         viewModelScope.launch {
-            val active = repository.getActiveConversation()
+            val active = try {
+                repository.getActiveConversation()
+            } catch (e: Exception) {
+                if (e is CancellationException)
+                    throw e
+                null
+            }
             _startupState.value =
                 if (active != null) StartupState.ResumeConversation(active.id)
                 else StartupState.ShowTitle
@@ -74,13 +83,17 @@ class TitleViewModel(
         _startupState.value = StartupState.ShowTitle
     }
 
-    @Suppress("UNCHECKED_CAST")
-    class Factory(private val repository: ConversationRepository) : ViewModelProvider.Factory {
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            if (modelClass.isAssignableFrom(TitleViewModel::class.java)) {
-                return TitleViewModel(repository) as T
+    companion object {
+        /**
+         * Creates a [ViewModelProvider.Factory] for instantiating [TitleViewModel].
+         *
+         * @param conversationRepository Repository used to find the conversation to resume.
+         */
+        fun factory(
+            conversationRepository: ConversationRepository
+        ): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { TitleViewModel(conversationRepository) }
             }
-            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
-        }
     }
 }

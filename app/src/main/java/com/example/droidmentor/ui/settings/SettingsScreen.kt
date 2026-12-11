@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,14 +21,29 @@ import com.example.droidmentor.ui.chat.components.TopBarBanner
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    onDebouce: Duration = 10.milliseconds
-
+    modifier: Modifier = Modifier
 ) {
     val apiState by viewModel.apiKey.collectAsState()
+    
+    SettingsScreenContent(
+        apiState = apiState,
+        modifier = modifier,
+        onSaveClick = { apiKey ->
+            viewModel.updateApiKey(apiKey)
+            viewModel.saveApiKey()
+            onNavigateBack()
+        },
+        onNavigateBack = onNavigateBack
+    )
+}
+@Composable
+fun SettingsScreenContent(
+    apiState: StateApi,
+    modifier: Modifier = Modifier,
+    onSaveClick: (String) -> Unit,
+    onNavigateBack: ()-> Unit,
 
-    // O texto fica vazio ou preenchido com a chave final. 
-    // O Compose sincroniza automaticamente a variável "text" quando apiState é lido do disco!
+){
     var text by rememberSaveable(apiState) {
         mutableStateOf((apiState as? StateApi.ValueApiKey)?.apiKey ?: "")
     }
@@ -60,16 +76,24 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Button(
-                onClick = {
-                    viewModel.updateApiKey(text)
-                    viewModel.saveApiKey()
-                    onNavigateBack()
-                },
-                enabled = cond,
+                onClick = { onSaveClick(text) },
+                enabled = cond && text.length > 30,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Save Key")
             }
         }
+    }
+}
+
+@Preview(showBackground = true, name = "Settings Screen (Idle)")
+@Composable
+fun SettingsScreenPreview() {
+    MaterialTheme {
+        SettingsScreenContent(
+            apiState = StateApi.IdleApiKey,
+            onSaveClick = {},
+            onNavigateBack = {}
+        )
     }
 }

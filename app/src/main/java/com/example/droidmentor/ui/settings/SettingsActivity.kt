@@ -7,7 +7,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.example.droidmentor.preferences.DependenciesContainer
 import com.example.droidmentor.ui.theme.DroidMentorTheme
-import kotlin.time.Duration.Companion.milliseconds
 /** cada activity tem um viewmodelStore*/
 class SettingsActivity : ComponentActivity() {
 
@@ -22,8 +21,7 @@ class SettingsActivity : ComponentActivity() {
             DroidMentorTheme {
                 SettingsScreen(
                     viewModel = viewModel,
-                    onNavigateBack = { finish() },
-                    onDebouce = 10.milliseconds
+                    onNavigateBack = { finish() }
                 )
             }
         }

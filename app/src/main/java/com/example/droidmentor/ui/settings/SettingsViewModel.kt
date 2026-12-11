@@ -12,13 +12,30 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import java.util.concurrent.Flow
 
+/**
+ * Represents the lifecycle state of the API Key reading process from the disk (DataStore).
+ * Using a sealed class ensures that the UI can gracefully handle asynchronous state loading
+ * without flickering or presenting invalid data to the user.
+ */
 sealed class StateApi{
     open val apiKey = ""
-     data object IdleApiKey: StateApi()
-     class LoadingApiKey (override val apiKey:String ): StateApi()
-     class ValueApiKey(override val apiKey: String): StateApi()
-
+    
+    /** Default resting state before loading starts. */
+    data object IdleApiKey: StateApi()
+    
+    /** Actively reading the API Key from persistent storage. */
+    class LoadingApiKey(override val apiKey: String): StateApi()
+    
+    /** The actual API Key has been loaded into memory. */
+    class ValueApiKey(override val apiKey: String): StateApi()
 }
+
+/**
+ * ViewModel responsible for managing the state and business logic of the Settings screen.
+ * It interacts with the [PreferencesRepository] to fetch and persist the user's API Key.
+ *
+ * @property repository The dependency-injected repository used for persistent key storage.
+ */
 class SettingsViewModel(
     private val repository: PreferencesRepository
 ) : ViewModel() {

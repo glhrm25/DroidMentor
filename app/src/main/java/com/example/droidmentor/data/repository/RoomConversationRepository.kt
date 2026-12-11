@@ -28,109 +28,128 @@ class RoomConversationRepository(
     private val conversationDao: ConversationDao = database.conversationDao()
     private val messageDao: MessageDao = database.messageDao()
 
+    private fun <R> Flow<R>.translatingErrors(errorMessage: String): Flow<R> =
+        catch { error ->
+            throw if (error is SQLiteException) PersistenceException(errorMessage, error) else error
+        }
+    private suspend fun <R>execute(func: suspend () -> (R)): R {
+        return try {
+            func()
+        } catch (e: SQLiteException) {
+            throw PersistenceException("Failed to read the conversations", e)
+        }
+    }
+
     override val allConversations: Flow<List<ConversationEntity>> =
         conversationDao.getAllConversations()
-            .catch { error ->
-                throw if (error is SQLiteException)
-                    PersistenceException("Failed to read the conversations", error)
-                else error
-            }
-
+            .translatingErrors("Failed to read the conversations")
     override suspend fun getConversationById(id: Long): ConversationEntity? {
-        return conversationDao.getConversationById(id)
+        return execute{conversationDao.getConversationById(id)}
     }
 
     override suspend fun getActiveConversation(): ConversationEntity? {
-        return conversationDao.getActiveConversation()
+        return execute{conversationDao.getActiveConversation()}
     }
 
     override suspend fun createConversation(title: String): Long =
-        database.withTransaction {
-            conversationDao.clearActiveConversation()
-            val now = System.currentTimeMillis()
-            val conversation = ConversationEntity(
-                title = title,
-                createdAt = now,
-                updatedAt = now,
-                isActive = true
-            )
-            conversationDao.insertConversation(conversation)
+        execute{
+            database.withTransaction {
+                conversationDao.clearActiveConversation()
+                val now = System.currentTimeMillis()
+                val conversation = ConversationEntity(
+                    title = title,
+                    createdAt = now,
+                    updatedAt = now,
+                    isActive = true
+                )
+                conversationDao.insertConversation(conversation)
+            }
         }
 
     override suspend fun updateConversation(conversation: ConversationEntity) {
-        conversationDao.updateConversation(conversation)
+        execute{conversationDao.updateConversation(conversation)}
     }
 
     override suspend fun deleteConversation(id: Long): ConversationSnapshot? =
-        database.withTransaction {
-            val conversation = conversationDao.getConversationById(id)
-                ?: return@withTransaction null
-            val messages = messageDao.getMessagesForConversationSync(id)
-            conversationDao.deleteConversationById(id)
-            ConversationSnapshot(conversation, messages)
+        execute{
+            database.withTransaction {
+                val conversation = conversationDao.getConversationById(id)
+                    ?: return@withTransaction null
+                val messages = messageDao.getMessagesForConversationSync(id)
+                conversationDao.deleteConversationById(id)
+                ConversationSnapshot(conversation, messages)
+            }
         }
 
     override suspend fun restoreConversation(snapshot: ConversationSnapshot) {
-        database.withTransaction {
-            conversationDao.insertConversation(snapshot.conversation.copy(isActive = false))
-            if (snapshot.messages.isNotEmpty()) {
-                messageDao.insertMessages(snapshot.messages)
+        execute{
+            database.withTransaction {
+                conversationDao.insertConversation(snapshot.conversation.copy(isActive = false))
+                if (snapshot.messages.isNotEmpty()) {
+                    messageDao.insertMessages(snapshot.messages)
+                }
             }
         }
     }
 
     override suspend fun deleteAllConversations() {
-        conversationDao.deleteAllConversations()
+        execute{conversationDao.deleteAllConversations()}
     }
 
     override suspend fun setActiveConversation(id: Long) {
-        database.withTransaction {
-            conversationDao.clearActiveConversation()
-            conversationDao.setActiveConversation(id)
+        execute{
+            database.withTransaction {
+                conversationDao.clearActiveConversation()
+                conversationDao.setActiveConversation(id)
+            }
         }
     }
 
     override suspend fun clearActiveConversation() {
-        conversationDao.clearActiveConversation()
+        execute{conversationDao.clearActiveConversation()}
     }
 
-    override fun getMessages(conversationId: Long): Flow<List<MessageEntity>> {
-        return messageDao.getMessagesForConversation(conversationId)
-    }
+    override fun getMessages(conversationId: Long): Flow<List<MessageEntity>> =
+        messageDao.getMessagesForConversation(conversationId)
+            .translatingErrors("Failed to read the messages")
 
-    override suspend fun addMessage(conversationId: Long, role: String, text: String): Long {
-        val now = System.currentTimeMillis()
-        val message = MessageEntity(
-            conversationId = conversationId,
-            role = role,
-            text = text,
-            timestamp = now
-        )
-        val messageId = messageDao.insertMessage(message)
-        getConversationById(conversationId)?.let { conv ->
-            conversationDao.updateConversation(conv.copy(updatedAt = now))
+    override suspend fun addMessage(conversationId: Long, role: String, text: String): Long =
+        execute{
+            val now = System.currentTimeMillis()
+
+            val message = MessageEntity(
+                conversationId = conversationId,
+                role = role,
+                text = text,
+                timestamp = now
+            )
+            val messageId = messageDao.insertMessage(message)
+            getConversationById(conversationId)?.let { conv ->
+                conversationDao.updateConversation(conv.copy(updatedAt = now))
+            }
+            messageId
         }
-        return messageId
-    }
 
-    override suspend fun updateMessage(messageId: Long, text: String): Boolean {
-        val message = messageDao.getMessageById(messageId) ?: return false
-        messageDao.updateMessage(message.copy(text = text))
-        getConversationById(message.conversationId)?.let { conv ->
-            conversationDao.updateConversation(conv.copy(updatedAt = System.currentTimeMillis()))
+
+    override suspend fun updateMessage(messageId: Long, text: String): Boolean =
+        execute{
+            val message = messageDao.getMessageById(messageId) ?: return@execute false
+            messageDao.updateMessage(message.copy(text = text))
+            getConversationById(message.conversationId)?.let { conv ->
+                conversationDao.updateConversation(conv.copy(updatedAt = System.currentTimeMillis()))
+            }
+            true
         }
-        return true
-    }
 
     override suspend fun deleteMessage(messageId: Long): Boolean {
-        return messageDao.deleteMessageById(messageId) > 0
+        return execute{messageDao.deleteMessageById(messageId) > 0}
     }
 
     override suspend fun deleteMessagesFrom(messageId: Long): Int {
-        return messageDao.deleteMessagesFrom(messageId)
+        return execute{messageDao.deleteMessagesFrom(messageId)}
     }
 
     override suspend fun deleteMessagesAfter(conversationId: Long, timestamp: Long) {
-        messageDao.deleteMessagesAfter(conversationId, timestamp)
+        execute{messageDao.deleteMessagesAfter(conversationId, timestamp)}
     }
 }

@@ -37,6 +37,7 @@
     <string name="chat_history_error_title">Could Not Load Conversations</string>
     <string name="chat_history_error_subtitle">Something went wrong while reading your saved conversations.</string>
     <string name="chat_history_retry_button">Try Again</string>
+    <string name="chat_history_operation_error_message">The operation could not be completed. %1$s</string>
     <string name="delete_conversation_title">Delete Conversation</string>
     <string name="delete_conversation_message">Are you sure you want to delete this conversation? All messages will be permanently removed.</string>
     <string name="delete_confirm">Delete</string>

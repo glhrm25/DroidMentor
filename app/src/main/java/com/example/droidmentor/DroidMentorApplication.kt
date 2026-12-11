@@ -16,6 +16,7 @@ import com.example.droidmentor.preferences.DataStorePreferencesRepository
 import com.example.droidmentor.preferences.DependenciesContainer
 import com.example.droidmentor.preferences.PreferencesRepository
 import io.ktor.client.engine.okhttp.OkHttp
+import androidx.room.Room
 
 
 /** Contexto geral da aplicação que irá fazer ponto de ligação com os repositórios*/
@@ -35,8 +36,12 @@ class DroidMentorApplication : Application(), DependenciesContainer {
         //FakeGeminiApiService()
     }
 
+    private val database: AppDatabase by lazy {
+        Room.databaseBuilder(this, AppDatabase::class.java, AppDatabase.NAME).build()
+    }
+
     override val conversationRepository: ConversationRepository by lazy {
-        RoomConversationRepository(database = AppDatabase.getInstance(applicationContext))
+        RoomConversationRepository(database = database)
     }
 
     override val networkMonitor: NetworkMonitor by lazy {

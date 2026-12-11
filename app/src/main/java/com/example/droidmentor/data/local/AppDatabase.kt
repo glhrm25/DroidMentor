@@ -1,8 +1,6 @@
 package com.example.droidmentor.data.local
 
-import android.content.Context
 import androidx.room.Database
-import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.droidmentor.data.local.dao.ConversationDao
 import com.example.droidmentor.data.local.dao.MessageDao
@@ -24,22 +22,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun messageDao(): MessageDao
 
     companion object {
-        @Volatile
-        private var INSTANCE: AppDatabase? = null
-
-        /**
-         * Returns the singleton [AppDatabase] instance.
-         */
-        fun getInstance(context: Context): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "droidmentor_database"
-                ).build()
-                INSTANCE = instance
-                instance
-            }
-        }
+        const val NAME = "droidmentor_database"
     }
 }

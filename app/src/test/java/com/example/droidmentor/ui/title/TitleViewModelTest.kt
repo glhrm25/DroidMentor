@@ -1,10 +1,12 @@
 package com.example.droidmentor.ui.title
 
 import com.example.droidmentor.MainDispatcherRule
+import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.PersistenceException
+import com.example.droidmentor.data.repository.ConversationRepository
 import com.example.droidmentor.data.repository.FakeConversationRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -83,4 +85,26 @@ class TitleViewModelTest {
         // Assert
         assertEquals(StartupState.ResumeConversation(newest), vm.startupState.value)
     }
+
+    @Test
+    fun `a database error at startup shows the title`() = runTest {
+        // Arrange
+        val vm = TitleViewModel(FailingStartupRepository())
+
+        // Act
+        vm.resolveStartup(isColdStart = true)
+
+        // Assert
+        assertEquals(StartupState.ShowTitle, vm.startupState.value)
+    }
+}
+
+/**
+ * Repository whose active session cannot be read, simulating a database error.
+ */
+private class FailingStartupRepository(
+    private val delegate: FakeConversationRepository = FakeConversationRepository()
+) : ConversationRepository by delegate {
+    override suspend fun getActiveConversation(): ConversationEntity? =
+        throw PersistenceException("database unavailable")
 }
