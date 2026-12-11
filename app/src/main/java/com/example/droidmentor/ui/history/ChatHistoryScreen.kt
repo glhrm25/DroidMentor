@@ -28,7 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.droidmentor.R
-import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.Conversation
 import com.example.droidmentor.ui.theme.DroidMentorTheme
 import com.example.droidmentor.data.model.PersistenceException
 import com.example.droidmentor.ui.chat.components.ChatErrorBanner
@@ -110,7 +110,7 @@ fun ChatHistoryContent(
     val recentlyDeleted = (state as? ChatHistoryUiState.Results)?.recentlyDeleted
     val operationError = (state as? ChatHistoryUiState.Results)?.operationError
 
-    var conversationToDelete by remember { mutableStateOf<ConversationEntity?>(null) }
+    var conversationToDelete by remember { mutableStateOf<Conversation?>(null) }
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -345,7 +345,7 @@ private fun SwipeToDeleteItem(
  */
 @Composable
 fun ConversationItemCard(
-    conversation: ConversationEntity,
+    conversation: Conversation,
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -560,19 +560,19 @@ fun ChatHistoryScreenEmptyPreview() {
 fun ChatHistoryScreenPopulatedPreview() {
     DroidMentorTheme {
         val sampleConversations = listOf(
-            ConversationEntity(
+            Conversation(
                 id = 1,
                 title = "Understanding Jetpack Compose State",
                 createdAt = System.currentTimeMillis() - 3600000,
                 updatedAt = System.currentTimeMillis() - 1800000
             ),
-            ConversationEntity(
+            Conversation(
                 id = 2,
                 title = "Room Database Migrations & KSP",
                 createdAt = System.currentTimeMillis() - 86400000,
                 updatedAt = System.currentTimeMillis() - 80000000
             ),
-            ConversationEntity(
+            Conversation(
                 id = 3,
                 title = "Ktor Client Setup and ContentNegotiation",
                 createdAt = System.currentTimeMillis() - 172800000,
@@ -610,7 +610,7 @@ fun ChatHistoryScreenOperationErrorPreview() {
     DroidMentorTheme {
         ChatHistoryContent(
             state = ChatHistoryUiState.Results(
-                conversations = listOf(ConversationEntity(id = 1, title = "Room migrations")),
+                conversations = listOf(Conversation(id = 1, title = "Room migrations", createdAt = 0, updatedAt = 0)),
                 operationError = OperationError(
                     R.string.chat_history_operation_error_message,
                     "Failed to delete the conversation"

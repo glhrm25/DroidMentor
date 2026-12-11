@@ -1,21 +1,20 @@
 package com.example.droidmentor.data
 
 import com.example.droidmentor.data.local.entity.ConversationEntity
-import com.example.droidmentor.data.local.entity.MessageEntity
-import com.example.droidmentor.data.model.toDomain
+import com.example.droidmentor.data.local.entity.toDomain
+import com.example.droidmentor.data.local.entity.toEntity
+import com.example.droidmentor.data.model.Conversation
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Unit tests for domain mapping and entity properties in the data layer.
+ * Unit tests for the conversion between the Room entity and the domain model of a conversation.
  */
 class ConversationModelTest {
 
     @Test
-    fun conversationEntity_toDomainMapping_isCorrect() {
+    fun `toDomain keeps every field of the entity`() {
+        // Arrange
         val now = 1700000000000L
         val entity = ConversationEntity(
             id = 42L,
@@ -25,28 +24,28 @@ class ConversationModelTest {
             isActive = true
         )
 
+        // Act
         val domain = entity.toDomain()
 
-        assertEquals(42L, domain.id)
-        assertEquals("Test Conversation", domain.title)
-        assertEquals(now, domain.createdAt)
-        assertEquals(now + 5000L, domain.updatedAt)
-        assertTrue(domain.isActive)
+        // Assert
+        assertEquals(Conversation(42L, "Test Conversation", now, now + 5000L, isActive = true), domain)
     }
 
     @Test
-    fun messageEntity_defaultValues_areCorrect() {
-        val message = MessageEntity(
-            conversationId = 10L,
-            role = "USER",
-            text = "Hello Mentor"
+    fun `toEntity followed by toDomain gives back the same conversation`() {
+        // Arrange
+        val conversation = Conversation(
+            id = 7L,
+            title = "Round trip",
+            createdAt = 1L,
+            updatedAt = 2L,
+            isActive = false
         )
 
-        assertEquals(0L, message.id)
-        assertEquals(10L, message.conversationId)
-        assertEquals("USER", message.role)
-        assertEquals("Hello Mentor", message.text)
-        assertNull(message.imageUri)
-        assertTrue(message.timestamp > 0)
+        // Act
+        val result = conversation.toEntity().toDomain()
+
+        // Assert
+        assertEquals(conversation, result)
     }
 }

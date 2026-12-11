@@ -1,6 +1,6 @@
 package com.example.droidmentor.data.repository
 
-import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.Conversation
 import com.example.droidmentor.data.local.entity.MessageEntity
 import com.example.droidmentor.data.model.ConversationSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -18,17 +18,17 @@ interface ConversationRepository {
      * Observable stream of all conversations ordered by recent activity.
      * Fails with [com.example.droidmentor.data.model.PersistenceException] if they cannot be read.
      */
-    val allConversations: Flow<List<ConversationEntity>>
+    val allConversations: Flow<List<Conversation>>
 
     /**
      * Retrieves a single conversation by its ID.
      */
-    suspend fun getConversationById(id: Long): ConversationEntity?
+    suspend fun getConversationById(id: Long): Conversation?
 
     /**
      * Retrieves the currently active conversation, if any.
      */
-    suspend fun getActiveConversation(): ConversationEntity?
+    suspend fun getActiveConversation(): Conversation?
 
     /**
      * Creates a new conversation with the specified title and returns its ID.
@@ -36,11 +36,6 @@ interface ConversationRepository {
      * so that the app can resume it on the next launch if it is not explicitly closed.
      */
     suspend fun createConversation(title: String): Long
-
-    /**
-     * Updates an existing conversation.
-     */
-    suspend fun updateConversation(conversation: ConversationEntity)
 
     /**
      * Deletes a conversation and all of its messages.

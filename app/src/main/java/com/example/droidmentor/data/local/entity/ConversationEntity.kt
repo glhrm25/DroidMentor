@@ -2,6 +2,7 @@ package com.example.droidmentor.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.example.droidmentor.data.model.Conversation
 
 /**
  * Room entity representing a chat conversation session.
@@ -20,4 +21,26 @@ data class ConversationEntity(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
     val isActive: Boolean = false
+)
+
+/**
+ * Converts this Room row into the domain [Conversation] used by the rest of the application.
+ */
+fun ConversationEntity.toDomain(): Conversation = Conversation(
+    id = id,
+    title = title,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    isActive = isActive
+)
+
+/**
+ * Converts this domain [Conversation] into the Room row that stores it.
+ */
+fun Conversation.toEntity(): ConversationEntity = ConversationEntity(
+    id = id,
+    title = title,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    isActive = isActive
 )

@@ -1,7 +1,6 @@
 package com.example.droidmentor.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -54,12 +53,6 @@ interface MessageDao {
     suspend fun updateMessage(message: MessageEntity): Int
 
     /**
-     * Deletes a specific message.
-     */
-    @Delete
-    suspend fun deleteMessage(message: MessageEntity): Int
-
-    /**
      * Deletes the message with the given identifier.
      * @return The number of deleted messages (0 or 1).
      */
@@ -83,12 +76,6 @@ interface MessageDao {
         """
     )
     suspend fun deleteMessagesFrom(messageId: Long): Int
-
-    /**
-     * Deletes all messages belonging to a conversation.
-     */
-    @Query("DELETE FROM messages WHERE conversationId = :conversationId")
-    suspend fun deleteMessagesForConversation(conversationId: Long): Int
 
     /**
      * Deletes all messages in a conversation recorded after a given timestamp.

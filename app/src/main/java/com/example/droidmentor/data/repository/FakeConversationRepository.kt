@@ -1,6 +1,6 @@
 package com.example.droidmentor.data.repository
 
-import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.Conversation
 import com.example.droidmentor.data.local.entity.MessageEntity
 import com.example.droidmentor.data.model.ConversationSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -13,24 +13,24 @@ import kotlinx.coroutines.flow.map
  */
 class FakeConversationRepository : ConversationRepository {
 
-    private val conversations = MutableStateFlow<List<ConversationEntity>>(emptyList())
+    private val conversations = MutableStateFlow<List<Conversation>>(emptyList())
     private val messages = MutableStateFlow<List<MessageEntity>>(emptyList())
     private var nextConversationId = 1L
     private var nextMessageId = 1L
 
-    override val allConversations: Flow<List<ConversationEntity>> =
+    override val allConversations: Flow<List<Conversation>> =
         conversations.map { list -> list.sortedByDescending { it.updatedAt } }
 
-    override suspend fun getConversationById(id: Long): ConversationEntity? =
+    override suspend fun getConversationById(id: Long): Conversation? =
         conversations.value.firstOrNull { it.id == id }
 
-    override suspend fun getActiveConversation(): ConversationEntity? =
+    override suspend fun getActiveConversation(): Conversation? =
         conversations.value.firstOrNull { it.isActive }
 
     override suspend fun createConversation(title: String): Long {
         clearActiveConversation()
         val now = System.currentTimeMillis()
-        val conversation = ConversationEntity(
+        val conversation = Conversation(
             id = nextConversationId++,
             title = title,
             createdAt = now,
@@ -41,7 +41,7 @@ class FakeConversationRepository : ConversationRepository {
         return conversation.id
     }
 
-    override suspend fun updateConversation(conversation: ConversationEntity) {
+    private suspend fun updateConversation(conversation: Conversation) {
         conversations.value =
             conversations.value.map { if (it.id == conversation.id) conversation else it }
     }

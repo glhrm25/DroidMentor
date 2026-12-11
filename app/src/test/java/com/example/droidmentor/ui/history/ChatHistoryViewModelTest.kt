@@ -11,7 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import com.example.droidmentor.data.local.entity.ConversationEntity
+import com.example.droidmentor.data.model.Conversation
 import com.example.droidmentor.data.model.ConversationSnapshot
 import com.example.droidmentor.data.model.PersistenceException
 import com.example.droidmentor.data.repository.ConversationRepository
@@ -248,7 +248,7 @@ private class FailingConversationRepository(
 
     var failingWrites = false
 
-    override val allConversations: Flow<List<ConversationEntity>> = flow {
+    override val allConversations: Flow<List<Conversation>> = flow {
         if (failing) throw PersistenceException("database unavailable")
         emitAll(delegate.allConversations)
     }
