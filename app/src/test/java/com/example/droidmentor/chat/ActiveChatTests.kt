@@ -68,7 +68,7 @@ class ActiveChatTests {
 
     /** Texts stored in the database for the (single) conversation created in the test. */
     private fun storedTexts() =
-        repo.stored(repo.createdConversations.single()).map { it.role to it.text }
+        repo.stored(repo.createdConversations.single()).map { it.sender.name to it.text }
 
     /** Creates a ViewModel, sends a message and leaves it in the Error state (stream failed mid-response). */
     private fun TestScope.viewModelWithPartialReplyError(): ActiveChatViewModel {
@@ -443,7 +443,7 @@ class ActiveChatTests {
             Role.USER to "u2 editada", Role.MODEL to "nova resposta"
         )
         assertEquals(expected, vm.texts)
-        assertEquals(expected.map { it.first.name to it.second }, repo.stored(1L).map { it.role to it.text })
+        assertEquals(expected.map { it.first.name to it.second }, repo.stored(1L).map { it.sender.name to it.text })
         assertEquals(3, api.receivedHistories.single().size)        // u1, m1, u2 editada
     }
 

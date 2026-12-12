@@ -2,6 +2,8 @@ package com.example.droidmentor.data.repository
 
 import com.example.droidmentor.data.model.Conversation
 import com.example.droidmentor.data.local.entity.MessageEntity
+import com.example.droidmentor.data.local.entity.toChatMessage
+import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.model.ConversationSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,9 +79,11 @@ class FakeConversationRepository : ConversationRepository {
         conversations.value = conversations.value.map { it.copy(isActive = false) }
     }
 
-    override fun getMessages(conversationId: Long): Flow<List<MessageEntity>> =
+    override fun getMessages(conversationId: Long): Flow<List<ChatMessage>> =
         messages.map { list ->
-            list.filter { it.conversationId == conversationId }.sortedBy { it.timestamp }
+            list.filter { it.conversationId == conversationId }
+                .sortedBy { it.timestamp }
+                .map { it.toChatMessage() }
         }
 
     override suspend fun addMessage(conversationId: Long, role: String, text: String): Long {

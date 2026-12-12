@@ -1,7 +1,7 @@
 package com.example.droidmentor.data.repository
 
 import com.example.droidmentor.data.model.Conversation
-import com.example.droidmentor.data.local.entity.MessageEntity
+import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.model.ConversationSnapshot
 import kotlinx.coroutines.flow.Flow
 
@@ -69,7 +69,7 @@ interface ConversationRepository {
     /**
      * Observes messages belonging to a conversation, in chronological order.
      */
-    fun getMessages(conversationId: Long): Flow<List<MessageEntity>>
+    fun getMessages(conversationId: Long): Flow<List<ChatMessage>>
 
     /**
      * Inserts a message into the conversation and updates the conversation's updatedAt timestamp.

@@ -1,6 +1,5 @@
 package com.example.droidmentor.data.model.chat
 
-import com.example.droidmentor.data.local.entity.MessageEntity
 import com.example.droidmentor.data.services.chat.Content
 import com.example.droidmentor.data.services.chat.Part
 import java.util.UUID
@@ -36,13 +35,3 @@ data class ChatMessage(
             parts = listOf(Part(text = text))
         )
 }
-
-/**
- * Maps a persisted Room [MessageEntity] into its corresponding [ChatMessage] domain model.
- */
-fun MessageEntity.toChatMessage() =
-    ChatMessage(
-        text = this.text,
-        sender = Role.valueOf(this.role),
-        id = this.id
-    )

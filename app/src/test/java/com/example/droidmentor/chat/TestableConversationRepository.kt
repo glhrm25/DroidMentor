@@ -1,6 +1,6 @@
 package com.example.droidmentor.chat
 
-import com.example.droidmentor.data.local.entity.MessageEntity
+import com.example.droidmentor.data.model.chat.ChatMessage
 import com.example.droidmentor.data.model.chat.Role
 import com.example.droidmentor.data.repository.ConversationRepository
 import com.example.droidmentor.data.repository.FakeConversationRepository
@@ -59,7 +59,7 @@ class TestableConversationRepository(
         }
     }
 
-    fun stored(conversationId: Long): List<MessageEntity> = runBlocking {
+    fun stored(conversationId: Long): List<ChatMessage> = runBlocking {
         delegate.getMessages(conversationId).first()
     }
 }

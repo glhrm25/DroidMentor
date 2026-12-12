@@ -17,7 +17,6 @@ import com.example.droidmentor.R
 import com.example.droidmentor.data.model.chat.MessageContent
 import com.example.droidmentor.data.model.chat.MissingApiKeyException
 import com.example.droidmentor.data.model.chat.RequestTimeoutException
-import com.example.droidmentor.data.model.chat.toChatMessage
 import com.example.droidmentor.data.repository.ConversationRepository
 import com.example.droidmentor.data.services.chat.ChatAPIService
 import com.example.droidmentor.networking.NetworkInfo
@@ -93,9 +92,6 @@ class ActiveChatViewModel(
         chatId?.let { chatId ->
             conversationRepository.getMessages(chatId)
                 .first()
-                .map { msg ->
-                    msg.toChatMessage()
-                }
         } ?: emptyList()
 
     /**
