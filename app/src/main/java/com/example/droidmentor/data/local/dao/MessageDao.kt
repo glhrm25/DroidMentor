@@ -2,7 +2,6 @@ package com.example.droidmentor.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.example.droidmentor.data.local.entity.MessageEntity
@@ -37,13 +36,13 @@ interface MessageDao {
     /**
      * Inserts a single message into the database.
      */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertMessage(message: MessageEntity): Long
 
     /**
      * Inserts multiple messages into the database.
      */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertMessages(messages: List<MessageEntity>): List<Long>
 
     /**

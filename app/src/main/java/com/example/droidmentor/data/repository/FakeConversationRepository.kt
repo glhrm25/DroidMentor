@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * In-memory [ConversationRepository] for tests and previews.
+ * In-memory [ConversationRepository] for tests.
  * Mimics the Room implementation, including the cascading removal of messages.
  */
 class FakeConversationRepository : ConversationRepository {

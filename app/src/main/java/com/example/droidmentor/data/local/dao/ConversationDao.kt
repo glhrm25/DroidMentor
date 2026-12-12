@@ -2,7 +2,6 @@ package com.example.droidmentor.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.example.droidmentor.data.local.entity.ConversationEntity
@@ -35,7 +34,7 @@ interface ConversationDao {
     /**
      * Inserts a new conversation and returns its generated row ID.
      */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertConversation(conversation: ConversationEntity): Long
 
     /**

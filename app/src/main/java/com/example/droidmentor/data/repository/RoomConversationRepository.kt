@@ -42,7 +42,7 @@ class RoomConversationRepository(
         return try {
             func()
         } catch (e: SQLiteException) {
-            throw PersistenceException("Failed to read the conversations", e)
+            throw PersistenceException("Failed to access the saved conversations", e)
         }
     }
 

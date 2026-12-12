@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * Implementations:
  * - [RoomConversationRepository]: production implementation backed by Room.
- * - [FakeConversationRepository]: in-memory implementation for tests and previews.
+ * - [FakeConversationRepository]: in-memory implementation for tests.
  */
 interface ConversationRepository {
 

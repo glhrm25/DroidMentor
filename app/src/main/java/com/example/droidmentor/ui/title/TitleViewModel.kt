@@ -15,19 +15,19 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 /**
  * States of the app's startup flow, decided by the Title screen.
  */
-sealed interface StartupState {
+sealed class StartupState {
     /** The app is checking whether a previous session was left open. */
-    data object Checking : StartupState
+    data object Checking : StartupState()
 
     /** No session to resume: the Title (main menu) is displayed. */
-    data object ShowTitle : StartupState
+    data object ShowTitle : StartupState()
 
     /**
      * A conversation was left open when the app was terminated and must be resumed.
      *
      * @property conversationId The conversation to reopen in the Active Chat screen.
      */
-    data class ResumeConversation(val conversationId: Long) : StartupState
+    data class ResumeConversation(val conversationId: Long) : StartupState()
 }
 
 /**
