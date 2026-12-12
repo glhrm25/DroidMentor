@@ -154,7 +154,4 @@ class RoomConversationRepository(
         return execute{messageDao.deleteMessagesFrom(messageId)}
     }
 
-    override suspend fun deleteMessagesAfter(conversationId: Long, timestamp: Long) {
-        execute{messageDao.deleteMessagesAfter(conversationId, timestamp)}
-    }
 }

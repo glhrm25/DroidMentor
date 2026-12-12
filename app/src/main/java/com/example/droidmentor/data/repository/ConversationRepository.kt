@@ -101,9 +101,4 @@ interface ConversationRepository {
      * @return The number of deleted messages (0 if there is no such message).
      */
     suspend fun deleteMessagesFrom(messageId: Long): Int
-
-    /**
-     * Deletes all messages in a conversation sent after a given timestamp (for editing/rewriting).
-     */
-    suspend fun deleteMessagesAfter(conversationId: Long, timestamp: Long)
 }

@@ -125,10 +125,4 @@ class FakeConversationRepository : ConversationRepository {
         messages.value -= toDelete.toSet()
         return toDelete.size
     }
-
-    override suspend fun deleteMessagesAfter(conversationId: Long, timestamp: Long) {
-        messages.value = messages.value.filterNot {
-            it.conversationId == conversationId && it.timestamp > timestamp
-        }
-    }
 }

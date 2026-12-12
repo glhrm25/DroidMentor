@@ -42,11 +42,6 @@ class TestableConversationRepository(
         return delegate.deleteMessagesFrom(messageId)
     }
 
-    override suspend fun deleteMessagesAfter(conversationId: Long, timestamp: Long) {
-        deleteFailure?.let { throw it }
-        delegate.deleteMessagesAfter(conversationId, timestamp)
-    }
-
     // ---- Helpers para os testes ----
 
     fun seed(conversationId: Long, vararg messages: Pair<Role, String>) = runBlocking {

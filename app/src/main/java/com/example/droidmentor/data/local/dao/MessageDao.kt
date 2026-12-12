@@ -76,11 +76,4 @@ interface MessageDao {
         """
     )
     suspend fun deleteMessagesFrom(messageId: Long): Int
-
-    /**
-     * Deletes all messages in a conversation recorded after a given timestamp.
-     * Useful for conversation rewriting / branching as required by the assignment.
-     */
-    @Query("DELETE FROM messages WHERE conversationId = :conversationId AND timestamp > :timestamp")
-    suspend fun deleteMessagesAfter(conversationId: Long, timestamp: Long): Int
 }
