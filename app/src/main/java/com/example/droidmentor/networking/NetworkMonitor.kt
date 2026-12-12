@@ -28,8 +28,8 @@ class NetworkMonitor(private val context: Context): NetworkInfo {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 // Rede disponível, mas pode ainda não estar validada
-                val caps = connectivityManager.getNetworkCapabilities(network)
-                val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+              //  val caps = connectivityManager.getNetworkCapabilities(network)
+//                val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
                 trySend(StatusInternet.StatusOn)
             }
 

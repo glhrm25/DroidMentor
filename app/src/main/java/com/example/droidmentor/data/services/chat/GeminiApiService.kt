@@ -118,6 +118,7 @@ class GeminiApiService(
                     when (val statusCode = e.response?.status?.value) {
                         429 -> RateLimitExceededException("Demasiados pedidos!")
                         in 500..599 -> UnexpectedChatException("Erro no servidor da Google ($statusCode).")
+                        400 -> MissingApiKeyException("Api key inválida ou inexistente")
 
                         else -> UnexpectedChatException("Erro HTTP não tratado: $statusCode")
                     }
