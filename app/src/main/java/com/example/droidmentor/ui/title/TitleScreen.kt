@@ -38,7 +38,6 @@ import com.example.droidmentor.ui.theme.DroidMentorTheme
  * @param onNavigateToAbout Callback invoked to navigate to the About screen.
  * @param modifier Modifier for styling the root layout.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TitleScreen(
     onNavigateToNewChat: () -> Unit,
