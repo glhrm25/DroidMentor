@@ -53,7 +53,6 @@ class MainActivity : ComponentActivity() {
                                 this@MainActivity,
                                 state.conversationId
                             )
-                            viewModel.onRedirectHandled()
                         }
                     }
 
@@ -74,5 +73,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Called when the Title is no longer visible. If it was redirecting to the resumed
+     * conversation, the redirection is complete, so the Title is shown when the user comes back.
+     * Doing it only now (and not right after starting the navigation) keeps the menu from
+     * flashing on screen while the resumed conversation is opening.
+     */
+    override fun onStop() {
+        super.onStop()
+        viewModel.onRedirectHandled()
     }
 }

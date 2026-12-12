@@ -76,11 +76,14 @@ class TitleViewModel(
     }
 
     /**
-     * Must be called after the UI navigated to the resumed conversation, so that the Title
-     * is shown when the user comes back.
+     * Must be called once the UI has navigated to the resumed conversation (i.e. the Title is
+     * no longer visible), so that the Title is shown when the user comes back.
+     * Has no effect if no redirection is in progress (e.g. the startup check has not finished).
      */
     fun onRedirectHandled() {
-        _startupState.value = StartupState.ShowTitle
+        if (_startupState.value is StartupState.ResumeConversation) {
+            _startupState.value = StartupState.ShowTitle
+        }
     }
 
     companion object {

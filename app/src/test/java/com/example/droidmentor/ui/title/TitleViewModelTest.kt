@@ -73,6 +73,20 @@ class TitleViewModelTest {
     }
 
     @Test
+    fun `leaving the title before the startup check does not cancel the resume`() = runTest {
+        // Arrange
+        val id = repository.createConversation("Left open")
+        val vm = TitleViewModel(repository)
+
+        // Act
+        vm.onRedirectHandled() // e.g. the activity is stopped before the check starts
+        vm.resolveStartup(isColdStart = true)
+
+        // Assert
+        assertEquals(StartupState.ResumeConversation(id), vm.startupState.value)
+    }
+
+    @Test
     fun `only the most recently created conversation is active`() = runTest {
         // Arrange
         repository.createConversation("Older")
